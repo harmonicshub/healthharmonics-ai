@@ -56,3 +56,7 @@ form{display:grid;gap:.85rem}
 @media(max-width:1000px){.chat-layout.picker-open{grid-template-columns:minmax(0,1fr)}.picker-open .symptom{grid-row:1;border-left:0;border-bottom:1px solid var(--line)}}
 @media(max-width:640px){.auth-layout,.workspace{grid-template-columns:minmax(0,1fr)}.auth-art{display:none}.history{border-right:0;border-bottom:1px solid var(--line);max-height:145px;overflow:auto}.app-header{padding:.2rem .6rem}.app-header button{font-size:.77rem;padding:.35rem}.brand{width:126px}.chat,.symptom,.settings{padding:1rem}}
 @media(prefers-reduced-motion:reduce){.splash img{animation:none}}
+.legal-brand{display:block;width:190px;max-width:100%;background:#fff;border-radius:12px;margin-bottom:16px}
+.legal-brand img{width:100%;height:auto}
+.privacy-settings{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line)}
+.privacy-settings form,.privacy-settings .muted{margin-top:.75rem}

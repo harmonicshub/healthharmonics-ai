@@ -32,10 +32,9 @@ export default function Privacy() {
         padding: "32px 24px 28px",
       }}>
         <div style={{ maxWidth: 760, margin: "0 auto" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-            <span style={{ fontSize: 28 }}>🩺</span>
-            <span style={{ color: "#6ee7b7", fontSize: 14, fontWeight: 600 }}>HealthHarmonics AI</span>
-          </div>
+          <a className="legal-brand" href="/">
+            <img src="/healthharmonics-logo.webp" alt="HealthHarmonics AI" />
+          </a>
           <h1 style={{ color: "#fff", fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
             Privacy Policy
           </h1>

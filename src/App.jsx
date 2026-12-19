@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, auth, languages, preview } from './client.js';
+import { installWebApp } from './install.js';
+import PrivacySettings from './PrivacySettings.jsx';
 import './App.css';
 
 const BodyPicker = lazy(() => import('./BodyPicker.jsx'));
@@ -54,6 +56,7 @@ function SignIn({ onPreview }) {
       {preview && <button type="button" onClick={onPreview}>Open local UI preview</button>}
       {!auth && <p className="muted">Account sign-in is unavailable until the authentication service is connected.</p>}
       <p role="status">{notice}</p>
+      <button type="button" onClick={async () => setNotice(await installWebApp())}>Install web app</button>
       <footer><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms</Link></footer>
     </section>
     <aside className="auth-art" aria-hidden="true"><img src={logo} alt="" /></aside>
@@ -70,7 +73,7 @@ function base64Key(value) {
   return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')), character => character.charCodeAt(0));
 }
 
-function Settings({ profile, session, onSave, install }) {
+function Settings({ profile, session, onSave, onClearHistory }) {
   const [draft, setDraft] = useState(profile);
   const [notice, setNotice] = useState('');
   const [link, setLink] = useState('');
@@ -156,12 +159,13 @@ function Settings({ profile, session, onSave, install }) {
         linkStatus === 'unavailable' ? 'Status unavailable' : 'Not linked'}
     </span>{linkStatus !== 'linked' && <button disabled={isPreview || linkStatus === 'checking'} onClick={connect}>Link WhatsApp</button>}</div>
     {link && <a href={link} target="_blank" rel="noopener noreferrer">Open WhatsApp and send the one-time code</a>}
-    <div className="setting-row"><span>Install on this device</span><button onClick={async () => setNotice(await install())}>Install web app</button></div>
+    <div className="setting-row"><span>Install on this device</span><button onClick={async () => setNotice(await installWebApp())}>Install web app</button></div>
     <p role="status">{notice}</p>
+    <PrivacySettings enabled={!isPreview} onClearHistory={onClearHistory} />
   </section>;
 }
 
-function Workspace({ session, onLogout, install }) {
+function Workspace({ session, onLogout }) {
   const isPreview = session === previewSession;
   const [profile, setProfile] = useState(defaults);
   const [chats, setChats] = useState([]);
@@ -238,6 +242,13 @@ function Workspace({ session, onLogout, install }) {
     }
     setChats(previous => previous.filter(item => item.id !== id)); openChat(null);
   }
+  async function clearHistory() {
+    if (!isPreview) {
+      const { error } = await auth.from('hh_chats').delete().eq('user_id', session.user.id);
+      if (error) throw error;
+    }
+    setChats([]); setId(null); setMessages([]); setDraft(''); setSymptom(null); setNotice('');
+  }
   return <div className="app-shell">
     <header className="app-header"><Brand /><nav>
       <button disabled={busy || !ready} onClick={() => { setSettings(!settings); setPicker(false); }}>{settings ? 'Back to chat' : 'Profile and settings'}</button>
@@ -248,7 +259,7 @@ function Workspace({ session, onLogout, install }) {
         <h2>Chat history</h2>{!chats.length && <p className="muted">No saved conversations yet.</p>}
         {chats.map(chat => <button key={chat.id} disabled={busy} aria-current={chat.id === id ? 'true' : undefined} onClick={() => openChat(chat)}>{chat.title}</button>)}
       </aside>
-      {settings ? <Settings profile={profile} session={session} onSave={saveProfile} install={install} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
+      {settings ? <Settings profile={profile} session={session} onSave={saveProfile} onClearHistory={clearHistory} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
         <section className="chat">
           <div className="section-header"><h1>{greeting(profile.display_name)}</h1>
             {id && <button disabled={busy} onClick={removeChat}>Delete chat</button>}</div>
@@ -284,12 +295,9 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(Boolean(auth));
   const [splash, setSplash] = useState(() => !sessionStorage.getItem('hh_intro'));
-  const installEvent = useRef(null);
   useEffect(() => {
     const intro = setTimeout(() => { sessionStorage.setItem('hh_intro', '1'); setSplash(false); },
       matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2250);
-    function capture(event) { event.preventDefault(); installEvent.current = event; }
-    window.addEventListener('beforeinstallprompt', capture);
     let subscription;
     if (auth) {
       subscription = auth.auth.onAuthStateChange((_event, next) => {
@@ -298,23 +306,14 @@ export default function App() {
     }
     return () => {
       clearTimeout(intro); subscription?.unsubscribe();
-      window.removeEventListener('beforeinstallprompt', capture);
     };
   }, []);
-  async function install() {
-    if (matchMedia('(display-mode: standalone)').matches) return 'The web app is already installed.';
-    const event = installEvent.current;
-    if (!event) return 'Use your browser menu to install this site or add it to your Home Screen.';
-    installEvent.current = null;
-    await event.prompt();
-    return (await event.userChoice).outcome === 'accepted' ? 'Installation accepted.' : 'Installation dismissed.';
-  }
   async function logout() {
     if (session === previewSession) setSession(null);
     else await auth.auth.signOut();
   }
   if (splash || loading) return <main className="splash" aria-label="Loading HealthHarmonics AI"><img src={logo} alt="HealthHarmonics AI" /></main>;
   return session
-    ? <Workspace key={session.user.id} session={session} onLogout={logout} install={install} />
+    ? <Workspace key={session.user.id} session={session} onLogout={logout} />
     : <SignIn onPreview={() => setSession(previewSession)} />;
 }
