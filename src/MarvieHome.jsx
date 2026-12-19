@@ -1,6 +1,12 @@
 import { Link } from 'react-router-dom';
 import { languages } from './client.js';
 
+const questions = [
+  { question: 'How do I describe where it hurts?', answer: 'Choose Mark a symptom in chat, select a body model, and tap the area. You can also choose a region from the list.' },
+  { question: 'Can I change my chat language later?', answer: 'Yes. Open Profile and settings, choose your preferred language, and save. Your next chat reply uses that preference.' },
+  { question: 'How do I remove a saved conversation?', answer: 'Open the conversation and choose Delete chat. To clear all saved conversations, use Privacy and security in Profile and settings.' }
+];
+
 const features = [
   { title: 'Ask in a language you’re comfortable with', detail: 'Choose English, Nigerian Pidgin, Igbo, Yoruba, or Hausa. MARVIE uses your preference when it replies.' },
   { title: 'Show where it hurts', detail: 'Rotate the 3D body model and tap the area you want to mark. Add how long the symptom has lasted, an intensity from 0 to 10, and any notes you want to share.' },
@@ -31,6 +37,7 @@ export default function MarvieHome() {
       </section>
       </div>
 
+      <div className="marvie-feature-band">
       <section id="features" className="marvie-section">
         <h2>What makes MARVIE different</h2>
         <p>Health questions don’t always start with the right words. MARVIE combines local-language chat with a way to point to a symptom, so you can share where it is, how long it has lasted, and how it feels.</p>
@@ -38,11 +45,20 @@ export default function MarvieHome() {
         <div className="marvie-features">{features.map(feature => <article key={feature.title}><h3>{feature.title}</h3><p>{feature.detail}</p></article>)}</div>
       </section>
 
+      </div>
+      <div className="marvie-about-band">
       <section id="about" className="marvie-section marvie-about">
         <div><h2>About HealthHarmonics AI</h2>
           <p>HealthHarmonics AI is a Harmonics Hub and Technologies project built to make everyday health information easier to understand and access, especially for people who prefer to ask questions in a Nigerian language.</p></div>
         <div><h2>When to seek care</h2>
           <p>MARVIE provides general health information. For diagnosis or treatment, speak with a qualified healthcare professional. In a Nigerian emergency, call <a href="tel:112">112</a> immediately.</p></div>
+      </section>
+      </div>
+      <section className="marvie-section marvie-questions" aria-labelledby="marvie-questions">
+        <h2 id="marvie-questions">Common questions</h2>
+        <div className="questions-list">{questions.map(({ question, answer }) =>
+          <details key={question}><summary>{question}</summary><p>{answer}</p></details>
+        )}</div>
       </section>
     </main>
     <footer className="marvie-footer">

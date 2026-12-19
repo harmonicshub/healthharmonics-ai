@@ -142,3 +142,40 @@ form{display:grid;gap:.85rem}
 .care-alert h2{font-size:1.05rem;margin:0 0 .35rem}
 .care-links{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin-top:.6rem}
 .emergency .care-call{display:inline-block;padding:.55rem .75rem;background:#8a251a;color:#fff;border-radius:8px;text-decoration:none}
+/* Compact navigation and shared hospital motion. */
+.app-header,.marvie-home-nav{position:sticky;top:0;z-index:12;background:rgba(255,255,255,.98);box-shadow:0 1px 5px #12384b14}
+.app-header{padding:0 clamp(.55rem,2vw,1.25rem)}
+.app-header .brand,.marvie-home-nav .brand{width:96px}
+.app-header .profile-button{width:42px;height:42px;min-height:42px}
+.app-header .profile-button .avatar{width:32px;height:32px}
+.marvie-home-nav{padding-block:.12rem;gap:.35rem}
+.marvie-home-nav nav{gap:clamp(.4rem,1.7vw,1rem)}
+.marvie-home-nav nav a{font-size:clamp(.76rem,1.55vw,.94rem)}
+.marvie-home-nav .home-action{padding:.45rem .65rem}
+.marvie-section{scroll-margin-top:60px}
+.chat{position:relative;isolation:isolate;overflow:hidden;background:#083d47;color:#fff}
+.chat::before,.chat::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.chat::before{background:url("/marvie-hospital.webp") 50% 43% / cover no-repeat;animation:marvie-hospital-pan 14s ease-in-out infinite alternate}
+.chat::after{background:linear-gradient(135deg,#062833e8,#0c444bd1 55%,#062833e8)}
+.chat>.muted,.chat .messages>.muted{color:#e2f3ef}
+.chat>.section-header>h1{color:#fff}
+.chat .message{color:var(--ink)}
+.chat .messages{scrollbar-color:#a5cfca transparent}
+.marvie-feature-band{background:radial-gradient(ellipse at 90% 0,#d7edea,transparent 62%),linear-gradient(145deg,#f0faf6,#e8f3fa)}
+.marvie-feature-band .marvie-section,.marvie-about-band .marvie-section{border-top:0}
+.marvie-features article{border-color:#bdded6;background:#fff;box-shadow:0 6px 20px #12384b0a;border-inline-start:4px solid #54b8a5;transition:transform .2s,box-shadow .2s}
+.marvie-about-band{background:#102f3e}
+.marvie-about{gap:1.25rem}
+.marvie-about>div{padding:clamp(1rem,3vw,1.5rem);border:1px solid #5d7d80;border-radius:15px;background:#1a3d4b}
+.marvie-about h2,.marvie-about p{color:#f2f9f8}
+.marvie-about a{color:#a5f1df}
+.marvie-questions{border-top:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start;gap:1rem}
+.questions-list{display:grid;gap:.65rem}
+.questions-list details{background:#edf7f4;border:1px solid #c3ded7;border-radius:12px;padding:.8rem 1rem}
+.questions-list summary{cursor:pointer;font-weight:650}
+.questions-list details[open]{background:#fff;border-color:#72b8a9}
+.questions-list details p{margin:.65rem 0 0}
+.marvie-footer{background:#e6f3f1}
+@media(hover:hover){.marvie-features article:hover{transform:translateY(-4px);box-shadow:0 10px 25px #12384b20}}
+@media(max-width:720px){.marvie-questions{grid-template-columns:minmax(0,1fr)}.chat::before{background-position:37% 43%}}
+@media(prefers-reduced-motion:reduce){.chat::before{animation:none}.marvie-features article{transition:none}.marvie-features article:hover{transform:none}}
