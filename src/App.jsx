@@ -371,7 +371,7 @@ function Workspace({ session, onLogout }) {
     const { error } = await auth.auth.updateUser({ data: { hh_avatar: choice } });
     if (error) throw error;
   }
-  return <div className="app-shell">
+  return <div className={settings ? "app-shell settings-open" : "app-shell"}>
     <header className="app-header"><Brand compact /><nav>
       <button className="profile-button" type="button" title={settings ? 'Back to chat' : 'Profile and settings'}
         aria-label={settings ? 'Back to chat' : 'Profile and settings'} disabled={busy || !ready}

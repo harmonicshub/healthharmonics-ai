@@ -180,3 +180,12 @@ form{display:grid;gap:.85rem}
 @media(hover:hover){.marvie-features article:hover{transform:translateY(-4px);box-shadow:0 10px 25px #12384b20}}
 @media(max-width:720px){.marvie-questions{grid-template-columns:minmax(0,1fr)}.chat::before{background-position:37% 43%}}
 @media(prefers-reduced-motion:reduce){.chat::before{animation:none}.marvie-features article{transition:none}.marvie-features article:hover{transform:none}}
+
+.settings-open{height:100dvh}
+.settings-open .app-header{flex-shrink:0}
+.settings-open .workspace{min-height:0;grid-template-rows:minmax(0,1fr)}
+.settings-open .settings,.settings-open .sidebar-content{min-height:0;overflow:auto;overscroll-behavior:contain}
+@media(max-width:640px){
+  .settings-open .workspace{grid-template-rows:auto minmax(0,1fr)}
+  .settings-open .sidebar-content{max-height:min(150px,18dvh)}
+}
