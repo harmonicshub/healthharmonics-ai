@@ -73,7 +73,10 @@ function AvatarSettings({ name, image, choice, onSave }) {
   </section>;
 }
 
+const abaPilotSignupKey = 'hh_aba_pilot_signup_started';
+
 function SignIn({ onPreview }) {
+  const abaPilot = new URLSearchParams(location.search).get('pilot') === 'aba';
   const [mode, setMode] = useState(() => new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login');
   const [language, setLanguage] = useState('en');
   const [email, setEmail] = useState('');
@@ -86,7 +89,7 @@ function SignIn({ onPreview }) {
     try {
       const credentials = { email: email.trim(), password };
       const { error, data } = mode === 'signup'
-        ? await auth.auth.signUp({ ...credentials, options: { emailRedirectTo: location.origin, data: { preferred_language: language } } })
+        ? await auth.auth.signUp({ ...credentials, options: { emailRedirectTo: location.origin, data: { preferred_language: language, ...(abaPilot && { hh_pilot: 'aba' }) } } })
         : await auth.auth.signInWithPassword(credentials);
       if (error) throw error;
       if (mode === 'signup' && !data.session) setNotice('Check your email to confirm your account.');
@@ -99,15 +102,19 @@ function SignIn({ onPreview }) {
     try {
       if (mode === 'signup') sessionStorage.setItem('hh_google_signup_language', language);
       else sessionStorage.removeItem('hh_google_signup_language');
+      if (abaPilot && mode === 'signup') sessionStorage.setItem(abaPilotSignupKey, String(Date.now()));
+      else sessionStorage.removeItem(abaPilotSignupKey);
       const { error } = await auth.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
       if (error) throw error;
     } catch (error) {
       sessionStorage.removeItem('hh_google_signup_language');
+      sessionStorage.removeItem(abaPilotSignupKey);
       setNotice(error.message);
     }
   }
   return <main className="auth-layout">
     <section className="auth-panel"><Brand /><h1>Say Hello To MARVIE</h1>
+      {abaPilot && <p className="muted">Aba pilot registration</p>}
       <div className="mode-switch">
         <button type="button" aria-pressed={mode === 'signup'} onClick={() => setMode('signup')}>Create account</button>
         <button type="button" aria-pressed={mode === 'login'} onClick={() => setMode('login')}>Log in</button>
@@ -258,6 +265,19 @@ function Workspace({ session, onLogout }) {
   const [ready, setReady] = useState(isPreview);
   const tail = useRef(null);
   const pending = useRef(false);
+  const { created_at: accountCreatedAt, app_metadata: accountProvider } = session.user;
+  useEffect(() => {
+    if (isPreview) return;
+    const started = Number(sessionStorage.getItem(abaPilotSignupKey));
+    if (!started) return;
+    sessionStorage.removeItem(abaPilotSignupKey);
+    const created = Date.parse(accountCreatedAt);
+    if (accountProvider?.provider !== 'google' || !(created >= started && created - started < 15 * 60_000)) return;
+    auth.auth.updateUser({ data: { hh_pilot: 'aba' } }).then(({ error }) => {
+      if (error) setNotice('Your account is signed in, but Aba pilot enrollment could not be recorded.');
+    });
+  }, [accountCreatedAt, accountProvider?.provider, isPreview]);
+
   useEffect(() => {
     if (isPreview) return;
     let active = true;

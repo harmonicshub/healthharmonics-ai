@@ -4,7 +4,7 @@ The preview provides user-directed calling and facility search. No facility mess
 
 ## Choose and verify the receiving partner
 
-- Select a pilot city or LGA. Confirm one facility’s emergency department and operating hours through its official directory or switchboard.
+- Start in Aba, Abia State. Confirm one facility’s emergency department and operating hours through its official directory or switchboard.
 - Ask the facility to appoint a receiving lead. Confirm that the facility agrees to accept MARVIE referrals and verify a dedicated secure endpoint or inbox through an independent official contact.
 - Record the service area, hours and time zone, approved destination, expected acknowledgement, outage contacts, and escalation fallback in the partner agreement. A directory listing alone does not establish permission or capacity to receive referrals.
 - Keep the integration on fictional test data until the receiving lead and clinical reviewer sign off.
