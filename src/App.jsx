@@ -11,7 +11,7 @@ const logo = '/healthharmonics-logo.webp';
 const previewSession = { user: { id: 'local-preview', email: 'preview@example.test' } };
 
 function Brand() {
-  return <div className="brand"><img src={logo} alt="HealthHarmonics AI" /></div>;
+  return <Link to="/marvie" className="brand" aria-label="MARVIE homepage"><img src={logo} alt="HealthHarmonics AI" /></Link>;
 }
 
 function Avatar({ name, image, assistant = false }) {
@@ -34,7 +34,8 @@ function ChatMessage({ role, content, name, picture }) {
 }
 
 function SignIn({ onPreview }) {
-  const [mode, setMode] = useState('login');
+  const [mode, setMode] = useState(() => new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login');
+  const [language, setLanguage] = useState('en');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [notice, setNotice] = useState('');
@@ -45,7 +46,7 @@ function SignIn({ onPreview }) {
     try {
       const credentials = { email: email.trim(), password };
       const { error, data } = mode === 'signup'
-        ? await auth.auth.signUp({ ...credentials, options: { emailRedirectTo: location.origin } })
+        ? await auth.auth.signUp({ ...credentials, options: { emailRedirectTo: location.origin, data: { preferred_language: language } } })
         : await auth.auth.signInWithPassword(credentials);
       if (error) throw error;
       if (mode === 'signup' && !data.session) setNotice('Check your email to confirm your account.');
@@ -56,9 +57,14 @@ function SignIn({ onPreview }) {
   async function google() {
     setNotice('');
     try {
+      if (mode === 'signup') sessionStorage.setItem('hh_google_signup_language', language);
+      else sessionStorage.removeItem('hh_google_signup_language');
       const { error } = await auth.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
       if (error) throw error;
-    } catch (error) { setNotice(error.message); }
+    } catch (error) {
+      sessionStorage.removeItem('hh_google_signup_language');
+      setNotice(error.message);
+    }
   }
   return <main className="auth-layout">
     <section className="auth-panel"><Brand /><h1>Say Hello To MARVIE</h1>
@@ -69,6 +75,9 @@ function SignIn({ onPreview }) {
       <form onSubmit={signIn}>
         <label>Email address<input type="email" autoComplete="email" value={email} required onChange={event => setEmail(event.target.value)} /></label>
         <label>Password<input type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={8} value={password} required onChange={event => setPassword(event.target.value)} /></label>
+        {mode === 'signup' && <label>Preferred language<select value={language} onChange={event => setLanguage(event.target.value)}>
+          {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+        </select></label>}
         <button className="primary" disabled={!auth || busy}>{mode === 'signup' ? 'Create account' : 'Log in'}</button>
       </form>
       <button type="button" disabled={!auth || busy} onClick={google} className="google-button"><img src="/google-g.png" alt="" width="20" height="20" />Continue with Google</button>
@@ -186,6 +195,8 @@ function Settings({ profile, session, onSave, onClearHistory }) {
 
 function Workspace({ session, onLogout }) {
   const isPreview = session === previewSession;
+  const accountId = session.user.id;
+  const signupLanguage = session.user.user_metadata?.preferred_language;
   const [profile, setProfile] = useState(defaults);
   const [chats, setChats] = useState([]);
   const [id, setId] = useState(null);
@@ -206,15 +217,35 @@ function Workspace({ session, onLogout }) {
     Promise.all([
       auth.from('hh_profiles').select('display_name,language,notifications').maybeSingle(),
       auth.from('hh_chats').select('id,title,messages,updated_at').order('updated_at', { ascending: false }).limit(50)
-    ]).then(([person, history]) => {
+    ]).then(async ([person, history]) => {
       if (!active) return;
       if (person.error || history.error) setNotice('Some account data could not be loaded. Please reload to retry.');
-      if (person.data) setProfile(person.data);
       if (history.data) setChats(history.data);
+      if (!person.error) {
+        const googleLanguage = sessionStorage.getItem('hh_google_signup_language');
+        if (person.data) {
+          setProfile(person.data);
+          sessionStorage.removeItem('hh_google_signup_language');
+        } else {
+          const requested = googleLanguage || signupLanguage;
+          if (Object.hasOwn(languages, requested)) {
+            const { error } = await auth.from('hh_profiles').upsert({
+              user_id: accountId, language: requested
+            }, { ignoreDuplicates: true });
+            if (!active) return;
+            if (error) {
+              setNotice('Your preferred language could not be saved. You can retry in Profile and settings.');
+            } else {
+              sessionStorage.removeItem('hh_google_signup_language');
+            }
+            setProfile({ ...defaults, language: requested });
+          }
+        }
+      }
       setReady(!person.error && !history.error);
     });
     return () => { active = false; };
-  }, [isPreview]);
+  }, [accountId, isPreview, signupLanguage]);
   useEffect(() => { tail.current?.scrollIntoView({ block: 'nearest' }); }, [messages, busy]);
   function openChat(chat) {
     setSettings(false); setPicker(false); setId(chat?.id ?? null);

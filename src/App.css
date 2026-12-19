@@ -87,3 +87,33 @@ form{display:grid;gap:.85rem}
   .sidebar-collapsed .sidebar-toggle,.sidebar-collapsed .sidebar-logout{min-width:42px}
   .sidebar-collapsed .sidebar-logout{margin-top:0}
 }
+.marvie-home{--home-width:1120px}
+.marvie-home-nav,.marvie-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;padding:1rem max(5vw,calc((100% - var(--home-width))/2));background:#fff;border-bottom:1px solid var(--line)}
+.marvie-home-nav nav,.marvie-footer nav,.home-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.85rem}
+.marvie-home-nav nav a,.home-actions a,.marvie-footer nav a{font-weight:650;text-decoration:none}
+.home-action,.home-link{border-radius:10px;padding:.7rem 1rem;display:inline-block}
+.home-action{background:var(--teal);color:white}
+.home-link{border:1px solid #b9c9ca;background:#fff;color:var(--teal)}
+.marvie-hero,.marvie-section{width:min(calc(100% - 2rem),var(--home-width));margin:auto;padding:clamp(2rem,5vw,4.5rem) 0}
+.marvie-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:clamp(1.3rem,5vw,4rem)}
+.marvie-hero h1{font-size:clamp(2.35rem,6vw,4.75rem)}
+.marvie-hero p,.marvie-section p{color:var(--muted);line-height:1.6;max-width:65ch}
+.marvie-example{background:#eaf7f3;border:1px solid #c8e3dd;border-radius:22px;padding:clamp(1rem,3vw,1.75rem)}
+.example-header{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem}
+.example-header img{width:42px;height:42px;border-radius:50%}
+.marvie-example .example-question{background:white;border-radius:12px;padding:.85rem;color:var(--ink)}
+.marvie-example dl{display:flex;flex-wrap:wrap;gap:.65rem}
+.marvie-example dl div{background:white;border-radius:8px;padding:.5rem .65rem}
+.marvie-example dt,.marvie-example .example-caption{font-size:.82rem}
+.marvie-example dd{margin:0;font-weight:650}
+.marvie-example .example-caption{margin:0}
+.marvie-section{border-top:1px solid var(--line);scroll-margin-top:1rem}
+.marvie-section h2{font-size:clamp(1.55rem,3vw,2.15rem);margin-bottom:.5rem}
+.home-languages{list-style:none;display:flex;flex-wrap:wrap;gap:.45rem;padding:0;margin:1rem 0 1.5rem}
+.home-languages li{background:var(--mint);border-radius:999px;padding:.4rem .75rem;font-weight:600}
+.marvie-features,.marvie-about{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.marvie-features article{padding:1rem;border-radius:14px;border:1px solid var(--line);background:white}
+.marvie-features h3{margin:0 0 .35rem;font-size:1.1rem}
+.marvie-features p,.marvie-about p{margin-bottom:0}
+.marvie-footer{border-top:1px solid var(--line);border-bottom:0;font-size:.9rem}
+@media(max-width:720px){.marvie-hero,.marvie-features,.marvie-about{grid-template-columns:minmax(0,1fr)}}
