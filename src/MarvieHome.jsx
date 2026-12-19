@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { languages } from './client.js';
 
 const questions = [
+  { question: 'What guidance will I get?', answer: 'MARVIE can explain general health information, ask a focused follow-up, and suggest what to do next or when to contact a healthcare professional. A healthcare professional assesses symptoms, diagnoses conditions, and provides treatment.' },
   { question: 'How do I describe where it hurts?', answer: 'Choose Mark a symptom in chat, select a body model, and tap the area. You can also choose a region from the list.' },
   { question: 'Can I change my chat language later?', answer: 'Yes. Open Profile and settings, choose your preferred language, and save. Your next chat reply uses that preference.' },
   { question: 'How do I remove a saved conversation?', answer: 'Open the conversation and choose Delete chat. To clear all saved conversations, use Privacy and security in Profile and settings.' }
@@ -10,7 +11,7 @@ const questions = [
 const features = [
   { title: 'Ask in a language you’re comfortable with', detail: 'Choose English, Nigerian Pidgin, Igbo, Yoruba, or Hausa. MARVIE uses your preference when it replies.' },
   { title: 'Show where it hurts', detail: 'Rotate the 3D body model and tap the area you want to mark. Add how long the symptom has lasted, an intensity from 0 to 10, and any notes you want to share.' },
-  { title: 'Pick up where you left off', detail: 'Your saved conversations are available when you sign in. You can return to a chat or remove it from your history.' },
+  { title: 'Get a clear next step', detail: 'MARVIE uses what you share to explain why certain details matter, suggest what to watch for, and point you toward professional care when needed.' },
   { title: 'Take MARVIE with you', detail: 'Use the website on your phone or computer. Supported browsers can install it as a web app. You can also link WhatsApp from your profile when that channel is available.' },
 ];
 
@@ -24,23 +25,22 @@ export default function MarvieHome() {
       <div className="marvie-hero-band">
       <section className="marvie-hero">
         <div>
-          <h1>Health questions, in your own words.</h1>
-          <p>Meet MARVIE, the AI health information assistant from HealthHarmonics AI. Ask in one of five languages, show where it hurts, and get help putting your symptoms into words.</p>
+          <h1>Health guidance in your language. A clearer next step.</h1>
+          <p>MARVIE, the assistant from HealthHarmonics AI, helps you understand health concerns and decide what to do next. Ask in one of five languages on the web or through a linked WhatsApp account when available.</p>
           <div className="home-actions"><Link className="home-action" to="/">Open MARVIE</Link><Link className="home-link" to="/?mode=signup">Create an account</Link></div>
         </div>
-        <div className="marvie-example" aria-label="Example symptom details">
+        <div className="marvie-example" aria-label="Example health guidance conversation">
           <div className="example-header"><img src="/icon-192.png" alt="" /> <strong>MARVIE</strong></div>
-          <p className="example-question">I’ve had pain in my left shoulder for two days.</p>
-          <dl><div><dt>Location</dt><dd>Left shoulder</dd></div><div><dt>Duration</dt><dd>2 days</dd></div><div><dt>Intensity</dt><dd>6/10</dd></div></dl>
-          <p className="example-caption">Example of details you can add before sending a message.</p>
+          <p className="example-question">What should I tell the nurse about a symptom that keeps coming back?</p>
+          <p>Write down when it started, how often it happens, and whether it’s getting worse or affecting your daily activities. Bring those notes to your visit so the nurse can see the pattern and ask more focused questions.</p>
         </div>
       </section>
       </div>
 
       <div className="marvie-feature-band">
       <section id="features" className="marvie-section">
-        <h2>What makes MARVIE different</h2>
-        <p>Health questions don’t always start with the right words. MARVIE combines local-language chat with a way to point to a symptom, so you can share where it is, how long it has lasted, and how it feels.</p>
+        <h2>How MARVIE helps</h2>
+        <p>Tell MARVIE what’s happening. It can ask about details that affect the next step, explain what those details can and can’t tell you, and suggest a practical action you can take.</p>
         <ul className="home-languages" aria-label="Supported languages">{Object.values(languages).map(language => <li key={language}>{language}</li>)}</ul>
         <div className="marvie-features">{features.map(feature => <article key={feature.title}><h3>{feature.title}</h3><p>{feature.detail}</p></article>)}</div>
       </section>
@@ -49,7 +49,7 @@ export default function MarvieHome() {
       <div className="marvie-about-band">
       <section id="about" className="marvie-section marvie-about">
         <div><h2>About HealthHarmonics AI</h2>
-          <p>HealthHarmonics AI is a Harmonics Hub and Technologies project built to make everyday health information easier to understand and access, especially for people who prefer to ask questions in a Nigerian language.</p></div>
+          <p>HealthHarmonics AI, formerly HealthBridge AI, is a multilingual health guidance platform from Harmonics Hub and Technologies. It was built for people in Nigeria who face long trips to clinics, limited access to doctors, or difficulty finding trustworthy health information in their preferred language.</p></div>
         <div><h2>When to seek care</h2>
           <p>MARVIE provides general health information. For diagnosis or treatment, speak with a qualified healthcare professional. In a Nigerian emergency, call <a href="tel:112">112</a> immediately.</p></div>
       </section>

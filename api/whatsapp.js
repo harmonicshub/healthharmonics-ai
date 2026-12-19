@@ -31,7 +31,7 @@ export default async function handler(req, res) {
     if (code) {
       const { data, error } = await db.rpc('hh_consume_link', { p_hash: hashCode(code.toLowerCase()), p_phone: phone });
       if (error) throw error;
-      return respond(res, data ? 'Your account is linked. You can message MARVIE here. For an emergency in Nigeria, call 112.' :
+      return respond(res, data ? 'Your account is linked. Ask MARVIE a health question here. MARVIE can share general health information, suggest next steps, and point you toward professional care. For an emergency in Nigeria, call 112.' :
         'This code could not be used. Open Profile and settings on the web to link your account.');
     }
     if (/^UNLINK$/i.test(text)) {

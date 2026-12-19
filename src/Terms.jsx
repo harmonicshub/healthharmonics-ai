@@ -58,10 +58,10 @@ export default function Terms() {
           <p>HealthHarmonics AI is an artificial intelligence-powered health information and guidance platform designed to help communities across Nigeria and West Africa access general health information. The Service provides:</p>
           <ul>
             <li>General health information and educational content</li>
-            <li>Symptom awareness guidance based on verified sources (WHO, FMOH, MSF)</li>
-            <li>Emergency triage alerts that direct users to seek immediate professional care</li>
+            <li>Guidance on which details about a symptom to share with a qualified healthcare professional</li>
+            <li>Suggestions to seek professional or emergency care when reported symptoms may warrant it</li>
             <li>Health guidance in multiple languages including English, Nigerian Pidgin, Igbo, Hausa, and Yoruba</li>
-            <li>Medication reminders and general wellness information</li>
+            <li>General wellness information</li>
           </ul>
         </div>
 
@@ -103,7 +103,7 @@ export default function Terms() {
 
         <div className="legal-section">
           <h2>6. Accuracy of Information</h2>
-          <p>HealthHarmonics AI makes reasonable efforts to ensure that health information provided is accurate, current, and based on verified sources including World Health Organization (WHO) guidelines, Nigeria Federal Ministry of Health (FMOH) protocols, and Médecins Sans Frontières (MSF) clinical guidelines.</p>
+          <p>MARVIE generates general health information using AI. Ask a qualified healthcare professional to confirm information that could affect your care.</p>
           <p>However, we do not warrant that the information provided is complete, accurate, or up to date. Medical knowledge evolves rapidly, and the Service may not always reflect the most current medical research or guidelines.</p>
         </div>
 

@@ -114,6 +114,7 @@ function SignIn({ onPreview }) {
   }
   return <main className="auth-layout">
     <section className="auth-panel"><Brand /><h1>Say Hello To MARVIE</h1>
+      <p className="muted">Ask a health question in your preferred language and get help deciding what to do next.</p>
       {abaPilot && <p className="muted">Aba pilot registration</p>}
       <div className="mode-switch">
         <button type="button" aria-pressed={mode === 'signup'} onClick={() => setMode('signup')}>Create account</button>
@@ -447,7 +448,7 @@ function Workspace({ session, onLogout }) {
           <CareActions urgency={lastReply?.urgency} />
           {isPreview && <p className="muted">Local preview. Replies are simulated and conversations are kept only while this page is open.</p>}
           <div className="messages" role="log" aria-live="polite">
-            {!messages.length && <ChatMessage role="assistant" content="I’m MARVIE. What would you like to talk about today?" />}
+            {!messages.length && <ChatMessage role="assistant" content="I’m MARVIE. Tell me what’s happening or ask a health question. I can explain what details matter, help you work out a next step, and point you toward professional care when needed." />}
             {messages.map((message, i) => <ChatMessage key={i} {...message} name={avatarName} picture={picture} choice={avatarChoice} />)}
             {busy && <p className="muted">MARVIE is replying…</p>}
             <div ref={tail} />
@@ -456,7 +457,7 @@ function Workspace({ session, onLogout }) {
           <button className="symptom-trigger" disabled={busy || !ready} onClick={() => setPicker(!picker)}>{picker ? 'Close symptom details' : 'Mark a symptom'}</button>
           {symptom && <div className="setting-row"><span>{symptom.location} · {symptom.duration} {symptom.unit} · {symptom.intensity}/10</span><button disabled={busy} onClick={() => setSymptom(null)}>Remove</button></div>}
           <form className="composer" onSubmit={send}>
-            <textarea aria-label="Message MARVIE" placeholder="Message MARVIE…" maxLength={2500} rows={2} value={draft} disabled={busy || !ready} onKeyDown={event => {
+            <textarea aria-label="Message MARVIE" placeholder="Ask a health question or describe what you’re feeling…" maxLength={2500} rows={2} value={draft} disabled={busy || !ready} onKeyDown={event => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing ||
                   !matchMedia('(pointer: fine)').matches) return;
               event.preventDefault();
@@ -464,7 +465,7 @@ function Workspace({ session, onLogout }) {
             }} onChange={event => setDraft(event.target.value)} />
             <button className="primary" disabled={busy || !ready || (!draft.trim() && !symptom)}>Send</button>
           </form>
-          <p className="muted chat-note">General health information. Keep identifying details out of chat.</p>
+          <p className="muted chat-note">MARVIE offers general guidance. A healthcare professional can diagnose and treat symptoms. Keep identifying details out of chat.</p>
         </section>
         {picker && <Suspense fallback={<p>Loading body model…</p>}><BodyPicker modelType={modelType || bodyDefault} onModelChange={setModelType} onClose={() => setPicker(false)} onAdd={value => { setSymptom(value); setPicker(false); }} /></Suspense>}
       </main>}
