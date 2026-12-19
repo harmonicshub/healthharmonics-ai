@@ -240,7 +240,7 @@ function Workspace({ session, onLogout }) {
   const accountId = session.user.id;
   const signupLanguage = session.user.user_metadata?.preferred_language;
   const [previewAvatar, setPreviewAvatar] = useState(null);
-  const [previewDetails, setPreviewDetails] = useState({ age: null, gender: '' });
+  const [previewDetails, setPreviewDetails] = useState({ dateOfBirth: null, gender: '' });
   const [profile, setProfile] = useState(defaults);
   const [chats, setChats] = useState([]);
   const [id, setId] = useState(null);
@@ -349,14 +349,14 @@ function Workspace({ session, onLogout }) {
   const avatarName = profile.display_name || metadata.full_name || session.user.email?.split('@')[0];
   const picture = metadata.avatar_url || metadata.picture;
   const avatarChoice = isPreview ? previewAvatar : metadata.hh_avatar;
-  const accountDetails = isPreview ? previewDetails : { age: metadata.hh_age, gender: metadata.hh_gender };
+  const accountDetails = isPreview ? previewDetails : { dateOfBirth: metadata.hh_date_of_birth, gender: metadata.hh_gender };
   const bodyDefault = ['male', 'female'].includes(accountDetails.gender) ? accountDetails.gender : '';
   const lastReply = messages.findLast(message => message.role === 'assistant');
 
-  async function saveAccountDetails({ age, gender }) {
-    if (isPreview) setPreviewDetails({ age, gender });
+  async function saveAccountDetails({ dateOfBirth, gender }) {
+    if (isPreview) setPreviewDetails({ dateOfBirth, gender });
     else {
-      const { error } = await auth.auth.updateUser({ data: { hh_age: age, hh_gender: gender || null } });
+      const { error } = await auth.auth.updateUser({ data: { hh_date_of_birth: dateOfBirth, hh_age: null, hh_gender: gender || null } });
       if (error) throw error;
     }
     setModelType('');
