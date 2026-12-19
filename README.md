@@ -15,3 +15,7 @@ Run `npm ci`, then `VITE_LOCAL_PREVIEW=true npm run dev`. After the splash, choo
 5. Review the privacy notice and provider retention settings before accepting real health data. Test account isolation, email and Google sign-in, chat history, incoming WhatsApp, all notification channels and the mobile body picker on staging. The service worker does not cache conversation data.
 
 Keep the launch URL on the waitlist until approval and launch-day cutover.
+
+## Body model attribution
+
+The neutral mannequin is adapted from MakeHuman’s CC0 base mesh and tights helper. See the [MakeHuman licence and attribution](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md). `scripts/build-body-model.py` records how the clothed model is built.

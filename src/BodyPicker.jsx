@@ -1,28 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const sections = [
-  ['Head', 0, 3.35, 0, .27, .35, .24],
-  ['Neck', 0, 2.96, 0, .13, .22, .14],
-  ['Chest', 0, 2.64, 0, .46, .38, .25],
-  ['Abdomen', 0, 2.18, 0, .34, .37, .22],
-  ['Pelvis', 0, 1.88, 0, .39, .26, .24],
+const limbRegions = ['shoulder', 'upper arm', 'elbow', 'forearm', 'hand', 'thigh', 'knee', 'lower leg', 'ankle', 'foot'];
+const regions = [
+  'Head', 'Neck', 'Chest', 'Abdomen', 'Pelvis', 'Upper back', 'Lower back',
+  ...['Left', 'Right'].flatMap(side => limbRegions.map(region => side + ' ' + region))
 ];
-for (const [side, x] of [['Right', -1], ['Left', 1]]) {
-  sections.push(
-    [side+' shoulder', x*.44, 2.73, 0, .19, .22, .20],
-    [side+' upper arm', x*.57, 2.45, 0, .14, .30, .15, -x*.25],
-    [side+' elbow', x*.65, 2.19, 0, .13, .14, .13],
-    [side+' forearm', x*.7, 1.95, 0, .11, .24, .12, -x*.19],
-    [side+' hand', x*.77, 1.69, .01, .095, .16, .08],
-    [side+' thigh', x*.21, 1.49, 0, .19, .43, .20, -x*.05],
-    [side+' knee', x*.23, 1.10, .02, .14, .16, .16],
-    [side+' lower leg', x*.245, .77, 0, .13, .35, .15],
-    [side+' ankle', x*.25, .46, 0, .10, .13, .12],
-    [side+' foot', x*.25, .32, .10, .13, .10, .24]
-  );
+
+function bodyRegion({ x, y, z }) {
+  const side = x > 0 ? 'Left ' : 'Right ';
+  const width = Math.abs(x);
+  if (y > 3.19) return 'Head';
+  if (y > 3.04 && width < .2) return 'Neck';
+  if (width > .43 && y > 1.82) {
+    if (y > 2.93) return side + 'shoulder';
+    if (y > 2.65) return side + 'upper arm';
+    if (y > 2.49) return side + 'elbow';
+    return side + (y > 2.19 ? 'forearm' : 'hand');
+  }
+  if (y > 2.63) return z < 0 ? 'Upper back' : 'Chest';
+  if (y > 2.15) return z < 0 ? 'Lower back' : 'Abdomen';
+  if (y > 1.72) return 'Pelvis';
+  if (y > 1.03) return side + 'thigh';
+  if (y > .82) return side + 'knee';
+  if (y > .25) return side + 'lower leg';
+  return side + (y > .13 ? 'ankle' : 'foot');
 }
-const regions = [...sections.map(([label]) => label), 'Upper back', 'Lower back'];
+
+function disposeModel(model) {
+  model.traverse(object => {
+    if (object.isMesh) {
+      object.geometry.dispose();
+      object.material.dispose();
+    }
+  });
+}
 
 export default function BodyPicker({ onAdd, onClose }) {
   const canvas = useRef(null);
@@ -34,6 +47,7 @@ export default function BodyPicker({ onAdd, onClose }) {
   const [intensity, setIntensity] = useState('');
   const [notes, setNotes] = useState('');
   const [unavailable, setUnavailable] = useState(false);
+  const [modelReady, setModelReady] = useState(false);
 
   useEffect(() => {
     const element = canvas.current;
@@ -54,16 +68,21 @@ export default function BodyPicker({ onAdd, onClose }) {
     scene.add(light);
     const body = new THREE.Group();
     scene.add(body);
-    const geometry = new THREE.SphereGeometry(1, 32, 20);
-    const material = new THREE.MeshStandardMaterial({ color: 0xaab6bc, roughness: .8 });
-    for (const [label, x, y, z, sx, sy, sz, angle = 0] of sections) {
-      const part = new THREE.Mesh(geometry, material);
-      part.position.set(x, y, z);
-      part.scale.set(sx, sy, sz);
-      part.rotation.z = angle;
-      part.name = label;
-      body.add(part);
-    }
+    const geometry = new THREE.SphereGeometry(1, 24, 16);
+    let disposed = false;
+    let model;
+    new GLTFLoader().load('/body-model.glb', asset => {
+      if (disposed) {
+        disposeModel(asset.scene);
+        return;
+      }
+      model = asset.scene;
+      body.add(model);
+      setModelReady(true);
+      draw();
+    }, undefined, () => {
+      if (!disposed) setUnavailable(true);
+    });
     const markerMaterial = new THREE.MeshBasicMaterial({ color: 0x00a68b });
     const marker = new THREE.Mesh(geometry, markerMaterial);
     marker.scale.setScalar(.065);
@@ -109,14 +128,12 @@ export default function BodyPicker({ onAdd, onClose }) {
         (event.clientX-rect.left)/rect.width*2-1,
         -(event.clientY-rect.top)/rect.height*2+1
       ), camera);
-      const hit = ray.intersectObjects(body.children, false)[0];
+      const hit = model && ray.intersectObject(model, true)[0];
       if (!hit) return;
       point.copy(body.worldToLocal(hit.point.clone()));
       marker.visible = true;
-      const label = hit.object.name;
       setSurface(point.z < -.08 ? 'Back' : point.z > .08 ? 'Front' : 'Side');
-      setLocation(point.z < -.10 && (label === 'Chest' || label === 'Abdomen')
-        ? label === 'Chest' ? 'Upper back' : 'Lower back' : label);
+      setLocation(bodyRegion(point));
       draw();
     }
     function cancel() { drag = null; }
@@ -140,7 +157,9 @@ export default function BodyPicker({ onAdd, onClose }) {
       element.removeEventListener('pointermove', move);
       element.removeEventListener('pointerup', up);
       element.removeEventListener('pointercancel', cancel);
-      geometry.dispose(); material.dispose(); markerMaterial.dispose(); renderer.dispose();
+      disposed = true;
+      if (model) disposeModel(model);
+      geometry.dispose(); markerMaterial.dispose(); renderer.dispose();
       controls.current = null;
     };
   }, []);
@@ -148,6 +167,7 @@ export default function BodyPicker({ onAdd, onClose }) {
   return <section className="symptom" aria-label="Symptom details">
     <header className="section-header"><h2>Where does it hurt?</h2><button type="button" onClick={onClose} aria-label="Close symptom picker">Close</button></header>
     <canvas ref={canvas} className="body-canvas" hidden={unavailable} aria-label="Rotatable 3D body. Drag to rotate and tap to select." />
+    {!unavailable && !modelReady && <p role="status">Loading body model…</p>}
     {unavailable ? <p>Choose a body region below.</p> : <div className="body-controls">
       <button type="button" onClick={() => controls.current?.rotate(-Math.PI/4, true)}>Rotate left</button>
       <button type="button" onClick={() => controls.current?.rotate(0)}>Front</button>

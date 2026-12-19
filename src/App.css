@@ -117,3 +117,9 @@ form{display:grid;gap:.85rem}
 .marvie-features p,.marvie-about p{margin-bottom:0}
 .marvie-footer{border-top:1px solid var(--line);border-bottom:0;font-size:.9rem}
 @media(max-width:720px){.marvie-hero,.marvie-features,.marvie-about{grid-template-columns:minmax(0,1fr)}}
+.avatar-settings{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:12px;background:white}
+.avatar-settings .avatar{font-size:1rem}
+.avatar-choices{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}
+.avatar-choices button[title]{padding:.15rem;min-height:44px;width:44px;display:grid;place-items:center}
+.avatar-settings p[role=status]{margin-bottom:0}
+.body-canvas{height:clamp(300px,44vh,410px);background:radial-gradient(ellipse at 50% 80%,#f1f4f4,#fff 72%);border-radius:12px}

@@ -95,7 +95,7 @@ export default function Privacy() {
               </tr>
             </tbody>
           </table>
-          <p>We collect your account email, optional display name, and notification preferences. We do not request a government ID, financial information, or device location.</p>
+          <p>We collect your account email, optional display name and profile picture, and notification preferences. We do not request a government ID, financial information, or device location.</p>
         </div>
 
         <div className="legal-section">

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, auth, languages, preview } from './client.js';
 import { installWebApp } from './install.js';
 import PrivacySettings from './PrivacySettings.jsx';
+import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
 import './App.css';
 
 const BodyPicker = lazy(() => import('./BodyPicker.jsx'));
@@ -14,23 +15,60 @@ function Brand() {
   return <Link to="/marvie" className="brand" aria-label="MARVIE homepage"><img src={logo} alt="HealthHarmonics AI" /></Link>;
 }
 
-function Avatar({ name, image, assistant = false }) {
+function Avatar({ name, image, choice, assistant = false }) {
   const [failedImage, setFailedImage] = useState(null);
+  const preset = Object.hasOwn(avatarChoices, choice) ? avatarChoices[choice] : null;
   let picture = null;
   if (assistant) picture = '/icon-192.png';
-  else if (typeof image === 'string' && image.startsWith('https://') && image !== failedImage) picture = image;
+  else if (isProfilePhoto(choice) && choice !== failedImage) picture = choice;
+  else if (!choice && typeof image === 'string' && image.startsWith('https://') && image !== failedImage) picture = image;
   const initials = name?.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase() || 'U';
-  return <span className={assistant ? 'avatar marvie-avatar' : 'avatar'} aria-hidden="true">
-    {picture ? <img src={picture} alt="" referrerPolicy="no-referrer" onError={() => setFailedImage(picture)} /> : initials}
+  return <span className={assistant ? 'avatar marvie-avatar' : 'avatar'} aria-hidden="true"
+    style={preset ? { backgroundColor: preset.color } : undefined}>
+    {picture ? <img src={picture} alt="" referrerPolicy="no-referrer" onError={() => setFailedImage(picture)} /> : preset?.symbol || initials}
   </span>;
 }
 
-function ChatMessage({ role, content, name, picture }) {
+function ChatMessage({ role, content, name, picture, choice }) {
   const assistant = role === 'assistant';
   return <div className={'message-row ' + (assistant ? 'assistant-row' : 'user-row')}>
-    <Avatar name={name} image={picture} assistant={assistant} />
+    <Avatar name={name} image={picture} choice={choice} assistant={assistant} />
     <p className={'message ' + (assistant ? 'assistant' : 'user')}><span className="sr-only">{assistant ? 'MARVIE: ' : 'You: '}</span>{content}</p>
   </div>;
+}
+
+function AvatarSettings({ name, image, choice, onSave }) {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  async function save(next) {
+    setBusy(true); setNotice('');
+    try {
+      await onSave(await next());
+      setNotice('Profile picture saved.');
+    } catch (error) {
+      setNotice(error.message || 'Could not save your profile picture.');
+    } finally { setBusy(false); }
+  }
+  return <section className="avatar-settings" aria-labelledby="avatar-heading">
+    <h2 id="avatar-heading">Profile picture</h2>
+    <Avatar name={name} image={image} choice={choice} />
+    <div className="avatar-choices" aria-label="Choose an avatar">
+      {Object.entries(avatarChoices).map(([id, item]) => <button key={id} type="button" disabled={busy}
+        title={item.label} aria-label={item.label} aria-pressed={choice === id} onClick={() => save(() => id)}>
+        <Avatar name={name} choice={id} />
+      </button>)}
+    </div>
+    <label>Upload a photo<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => {
+      const file = event.currentTarget.files?.[0];
+      event.currentTarget.value = '';
+      if (file) save(() => prepareProfilePhoto(file));
+    }} /></label>
+    <div className="avatar-choices">
+      <button type="button" disabled={busy} onClick={() => save(() => 'initials')}>Use initials</button>
+      {image && <button type="button" disabled={busy} onClick={() => save(() => null)}>Use Google photo</button>}
+    </div>
+    <p role="status">{notice}</p>
+  </section>;
 }
 
 function SignIn({ onPreview }) {
@@ -101,7 +139,7 @@ function base64Key(value) {
   return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')), character => character.charCodeAt(0));
 }
 
-function Settings({ profile, session, onSave, onClearHistory }) {
+function Settings({ profile, session, onSave, onClearHistory, avatarName, picture, avatarChoice, onSaveAvatar }) {
   const [draft, setDraft] = useState(profile);
   const [notice, setNotice] = useState('');
   const [link, setLink] = useState('');
@@ -167,6 +205,7 @@ function Settings({ profile, session, onSave, onClearHistory }) {
   }
   return <section className="settings">
     <h1>Edit profile</h1><p className="muted">{session.user.email}</p>
+    <AvatarSettings name={avatarName} image={picture} choice={avatarChoice} onSave={onSaveAvatar} />
     <form onSubmit={save}>
       <label>Display name<input maxLength={60} value={draft.display_name} onChange={event => setDraft({ ...draft, display_name: event.target.value })} /></label>
       <label>Preferred language<select value={draft.language} onChange={event => setDraft({ ...draft, language: event.target.value })}>
@@ -197,6 +236,7 @@ function Workspace({ session, onLogout }) {
   const isPreview = session === previewSession;
   const accountId = session.user.id;
   const signupLanguage = session.user.user_metadata?.preferred_language;
+  const [previewAvatar, setPreviewAvatar] = useState(null);
   const [profile, setProfile] = useState(defaults);
   const [chats, setChats] = useState([]);
   const [id, setId] = useState(null);
@@ -303,12 +343,21 @@ function Workspace({ session, onLogout }) {
   const metadata = session.user.user_metadata || {};
   const avatarName = profile.display_name || metadata.full_name || session.user.email?.split('@')[0];
   const picture = metadata.avatar_url || metadata.picture;
+  const avatarChoice = isPreview ? previewAvatar : metadata.hh_avatar;
+  async function saveAvatar(choice) {
+    if (isPreview) {
+      setPreviewAvatar(choice);
+      return;
+    }
+    const { error } = await auth.auth.updateUser({ data: { hh_avatar: choice } });
+    if (error) throw error;
+  }
   return <div className="app-shell">
     <header className="app-header"><Brand /><nav>
       <button className="profile-button" type="button" title={settings ? 'Back to chat' : 'Profile and settings'}
         aria-label={settings ? 'Back to chat' : 'Profile and settings'} disabled={busy || !ready}
         onClick={() => { setSettings(!settings); setPicker(false); }}>
-        <Avatar name={avatarName} image={picture} />
+        <Avatar name={avatarName} image={picture} choice={avatarChoice} />
       </button>
     </nav></header>
     <div className={collapsed ? 'workspace sidebar-collapsed' : 'workspace'}>
@@ -325,7 +374,8 @@ function Workspace({ session, onLogout }) {
           {collapsed ? <span aria-hidden="true">↪</span> : 'Log out'}
         </button>
       </aside>
-      {settings ? <Settings profile={profile} session={session} onSave={saveProfile} onClearHistory={clearHistory} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
+      {settings ? <Settings profile={profile} session={session} onSave={saveProfile} onClearHistory={clearHistory}
+        avatarName={avatarName} picture={picture} avatarChoice={avatarChoice} onSaveAvatar={saveAvatar} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
         <section className="chat">
           <div className="section-header"><h1>{greeting(profile.display_name)}</h1>
             {id && <button disabled={busy} onClick={removeChat}>Delete chat</button>}</div>
@@ -333,7 +383,7 @@ function Workspace({ session, onLogout }) {
           {isPreview && <p className="muted">Local preview. Replies are simulated and conversations are kept only while this page is open.</p>}
           <div className="messages" role="log" aria-live="polite">
             {!messages.length && <ChatMessage role="assistant" content="I’m MARVIE. What would you like to talk about today?" />}
-            {messages.map((message, i) => <ChatMessage key={i} {...message} name={avatarName} picture={picture} />)}
+            {messages.map((message, i) => <ChatMessage key={i} {...message} name={avatarName} picture={picture} choice={avatarChoice} />)}
             {busy && <p className="muted">MARVIE is replying…</p>}
             <div ref={tail} />
           </div>
