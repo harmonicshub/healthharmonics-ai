@@ -259,7 +259,14 @@ function Workspace({ session, onLogout }) {
   const [picker, setPicker] = useState(false);
   const [modelType, setModelType] = useState('');
   const [settings, setSettings] = useState(false);
-  const [collapsed, setCollapsed] = useState(() => matchMedia('(max-width: 640px)').matches);
+  const [collapsed, setCollapsed] = useState(false);
+  const mobileMenu = useRef(null);
+  useEffect(() => {
+    const mobile = matchMedia('(max-width: 640px)');
+    const closeOnDesktop = event => { if (!event.matches) mobileMenu.current?.close(); };
+    mobile.addEventListener('change', closeOnDesktop);
+    return () => mobile.removeEventListener('change', closeOnDesktop);
+  }, []);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(isPreview);
@@ -391,24 +398,45 @@ function Workspace({ session, onLogout }) {
     const { error } = await auth.auth.updateUser({ data: { hh_avatar: choice } });
     if (error) throw error;
   }
+  function chatNavigation(contentId, hidden = false) {
+    function selectChat(chat) {
+      mobileMenu.current?.close();
+      openChat(chat);
+    }
+    return <div id={contentId} className="sidebar-content" hidden={hidden}>
+      <button className="primary" disabled={busy || !ready} onClick={() => selectChat(null)}>New chat</button>
+      <h2>Chat history</h2>{!chats.length && <p className="muted">No saved conversations yet.</p>}
+      {chats.map(chat => <button key={chat.id} disabled={busy} aria-current={chat.id === id ? 'true' : undefined} onClick={() => selectChat(chat)}>{chat.title}</button>)}
+    </div>;
+  }
+
   return <div className={settings ? "app-shell settings-open" : "app-shell"}>
-    <header className="app-header"><Brand compact /><nav>
+    <header className="app-header">
+      <button className="mobile-menu-trigger" type="button" aria-label="Open chat menu" aria-haspopup="dialog"
+        onClick={() => mobileMenu.current.showModal()}>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+      </button>
+      <Brand compact /><nav>
       <button className="profile-button" type="button" title={settings ? 'Back to chat' : 'Profile and settings'}
         aria-label={settings ? 'Back to chat' : 'Profile and settings'} disabled={busy || !ready}
         onClick={() => { setSettings(!settings); setPicker(false); }}>
         <Avatar name={avatarName} image={picture} choice={avatarChoice} />
       </button>
     </nav></header>
+    <dialog ref={mobileMenu} className="mobile-chat-menu" aria-label="Chat menu"
+      onClick={event => { if (event.target === event.currentTarget) mobileMenu.current.close(); }}>
+      <div className="mobile-menu-content">
+        <button className="mobile-menu-close" type="button" autoFocus onClick={() => mobileMenu.current.close()}>Close menu</button>
+        {chatNavigation()}
+        <button className="mobile-menu-logout" type="button" disabled={busy} onClick={onLogout}>Log out</button>
+      </div>
+    </dialog>
     <div className={collapsed ? 'workspace sidebar-collapsed' : 'workspace'}>
       <aside className="history" aria-label="Chat sidebar">
         <button className="sidebar-toggle" type="button" aria-controls="sidebar-content" aria-expanded={!collapsed}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           onClick={() => setCollapsed(!collapsed)}><span aria-hidden="true">{collapsed ? '»' : '«'}</span></button>
-        <div id="sidebar-content" className="sidebar-content" hidden={collapsed}>
-          <button className="primary" disabled={busy || !ready} onClick={() => openChat(null)}>New chat</button>
-          <h2>Chat history</h2>{!chats.length && <p className="muted">No saved conversations yet.</p>}
-          {chats.map(chat => <button key={chat.id} disabled={busy} aria-current={chat.id === id ? 'true' : undefined} onClick={() => openChat(chat)}>{chat.title}</button>)}
-        </div>
+        {chatNavigation('sidebar-content', collapsed)}
         <button className="sidebar-logout" type="button" aria-label="Log out" title="Log out" disabled={busy} onClick={onLogout}>
           {collapsed ? <span aria-hidden="true">↪</span> : 'Log out'}
         </button>
