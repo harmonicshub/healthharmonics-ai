@@ -64,15 +64,23 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
       return () => clearTimeout(task);
     }
     const scene = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-1.65, 1.65, 2.0, -2.0, .1, 30);
-    camera.position.set(0, 1.94, 7);
-    camera.lookAt(0, 1.94, 0);
+    const viewHalfHeight = 2.05;
+    const camera = new THREE.OrthographicCamera(-1.65, 1.65, viewHalfHeight, -viewHalfHeight, .1, 30);
+    camera.position.set(0, 2.67, 7);
+    camera.lookAt(0, 1.8, 0);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x47536a, 2.2));
     const light = new THREE.DirectionalLight(0xffffff, 2);
     light.position.set(-3, 5, 5);
     scene.add(light);
     const body = new THREE.Group();
     scene.add(body);
+    const platformHeight = .12;
+    const platformGeometry = new THREE.CylinderGeometry(.82, .89, platformHeight, 64);
+    const platformMaterial = new THREE.MeshStandardMaterial({ color: 0x376671, roughness: .78 });
+    const platform = new THREE.Mesh(platformGeometry, platformMaterial);
+    platform.position.y = -platformHeight / 2;
+    platform.visible = false;
+    scene.add(platform);
     const geometry = new THREE.SphereGeometry(1, 24, 16);
     let disposed = false;
     let model;
@@ -83,6 +91,7 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
       }
       model = asset.scene;
       body.add(model);
+      platform.visible = true;
       setModelReady(true);
       draw();
     }, undefined, () => {
@@ -103,8 +112,8 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
       const { width, height } = element.getBoundingClientRect();
       if (!width || !height) return;
       const aspect = width / height;
-      camera.left = -2 * aspect;
-      camera.right = 2 * aspect;
+      camera.left = -viewHalfHeight * aspect;
+      camera.right = viewHalfHeight * aspect;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height, false);
@@ -178,6 +187,8 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
       element.removeEventListener('pointercancel', cancel);
       disposed = true;
       if (model) disposeModel(model);
+      platformGeometry.dispose();
+      platformMaterial.dispose();
       geometry.dispose(); markerMaterial.dispose(); renderer.dispose();
       controls.current = null;
     };
