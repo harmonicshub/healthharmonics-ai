@@ -37,6 +37,15 @@ export default function MarvieHome() {
       </section>
       </div>
 
+      <div className="marvie-about-band">
+      <section id="about" className="marvie-section marvie-about">
+        <div><h2>About HealthHarmonics AI</h2>
+          <p>HealthHarmonics AI is a multilingual health guidance platform from Harmonics Hub and Technologies. It helps people in Nigeria access health information in a language they’re comfortable with, understand what it means, and decide what to do next. It’s designed for people who face long trips to clinics, limited access to doctors, or difficulty finding trustworthy information in their preferred language.</p></div>
+        <div><h2>When to seek care</h2>
+          <p>MARVIE provides general health information and practical guidance on what to do next. When appropriate, it can explain basic first-aid steps you can take while arranging care or waiting for help. In an emergency in Nigeria, call <a href="tel:112">112</a> immediately. A qualified healthcare professional can assess symptoms, diagnose, and provide treatment.</p></div>
+      </section>
+      </div>
+
       <div className="marvie-feature-band">
       <section id="features" className="marvie-section">
         <h2>How MARVIE helps</h2>
@@ -45,14 +54,6 @@ export default function MarvieHome() {
         <div className="marvie-features">{features.map(feature => <article key={feature.title}><h3>{feature.title}</h3><p>{feature.detail}</p></article>)}</div>
       </section>
 
-      </div>
-      <div className="marvie-about-band">
-      <section id="about" className="marvie-section marvie-about">
-        <div><h2>About HealthHarmonics AI</h2>
-          <p>HealthHarmonics AI is a multilingual health guidance platform from Harmonics Hub and Technologies. It helps people in Nigeria access health information in a language they’re comfortable with, understand what it means, and decide what to do next. It’s designed for people who face long trips to clinics, limited access to doctors, or difficulty finding trustworthy information in their preferred language.</p></div>
-        <div><h2>When to seek care</h2>
-          <p>MARVIE provides general health information and practical guidance on what to do next. When appropriate, it can explain basic first-aid steps you can take while arranging care or waiting for help. In an emergency in Nigeria, call <a href="tel:112">112</a> immediately. A qualified healthcare professional can assess symptoms, diagnose, and provide treatment.</p></div>
-      </section>
       </div>
       <section className="marvie-section marvie-questions" aria-labelledby="marvie-questions">
         <h2 id="marvie-questions">Common questions</h2>
