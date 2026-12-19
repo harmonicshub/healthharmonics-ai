@@ -217,9 +217,6 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
       <button type="button" onClick={() => controls.current?.rotate(0)}>Front</button>
       <button type="button" onClick={() => controls.current?.rotate(Math.PI)}>Back</button>
       <button type="button" onClick={() => controls.current?.rotate(Math.PI/4, true)}>Rotate right</button>
-      <button type="button" disabled={!modelReady} onClick={() => setAutoRotate(!autoRotate)}>
-        {autoRotate ? 'Pause auto-rotation' : 'Resume auto-rotation'}
-      </button>
     </div>}
     <form onSubmit={event => {
       event.preventDefault();
