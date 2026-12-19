@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+const autoRotationSpeed = 2 * Math.PI / 120_000; // One turn every two minutes.
+
 const limbRegions = ['shoulder', 'upper arm', 'elbow', 'forearm', 'hand', 'thigh', 'knee', 'lower leg', 'ankle', 'foot'];
 const regions = [
   'Head', 'Neck', 'Chest', 'Abdomen', 'Pelvis', 'Upper back', 'Lower back',
@@ -49,6 +51,7 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
   const [notes, setNotes] = useState('');
   const [unavailable, setUnavailable] = useState(false);
   const [modelReady, setModelReady] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {
     if (!modelType) return;
@@ -117,6 +120,7 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
       const dx = event.clientX - drag.x;
       if (Math.abs(dx) < 5 && !drag.moved) return;
       drag.moved = true;
+      setAutoRotate(false);
       body.rotation.y = drag.rotation + dx * .015;
       draw();
     }
@@ -132,6 +136,7 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
       ), camera);
       const hit = model && ray.intersectObject(model, true)[0];
       if (!hit) return;
+      setAutoRotate(false);
       point.copy(body.worldToLocal(hit.point.clone()));
       marker.visible = true;
       setSurface(point.z < -.08 ? 'Back' : point.z > .08 ? 'Front' : 'Side');
@@ -140,7 +145,18 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
     }
     function cancel() { drag = null; }
     controls.current = {
+      setAutoRotate(enabled) {
+        let previousTime;
+        renderer.setAnimationLoop(enabled ? time => {
+          const elapsed = previousTime === undefined ? 0 : Math.min(time - previousTime, 50);
+          previousTime = time;
+          if (!model || drag || document.hidden) return;
+          body.rotation.y += elapsed * autoRotationSpeed;
+          draw();
+        } : null);
+      },
       rotate: (angle, relative = false) => {
+        setAutoRotate(false);
         body.rotation.y = relative ? body.rotation.y + angle : angle;
         draw();
       },
@@ -154,6 +170,7 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
     element.addEventListener('pointerup', up);
     element.addEventListener('pointercancel', cancel);
     return () => {
+      renderer.setAnimationLoop(null);
       observer.disconnect();
       element.removeEventListener('pointerdown', down);
       element.removeEventListener('pointermove', move);
@@ -165,6 +182,10 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
       controls.current = null;
     };
   }, [modelType]);
+
+  useEffect(() => {
+    controls.current?.setAutoRotate(autoRotate);
+  }, [autoRotate, modelType]);
 
   function changeModel(next) {
     if (next === modelType) return;
@@ -185,13 +206,16 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
       <button type="button" onClick={() => controls.current?.rotate(0)}>Front</button>
       <button type="button" onClick={() => controls.current?.rotate(Math.PI)}>Back</button>
       <button type="button" onClick={() => controls.current?.rotate(Math.PI/4, true)}>Rotate right</button>
+      <button type="button" disabled={!modelReady} onClick={() => setAutoRotate(!autoRotate)}>
+        {autoRotate ? 'Pause auto-rotation' : 'Resume auto-rotation'}
+      </button>
     </div>}
     <form onSubmit={event => {
       event.preventDefault();
       onAdd({ location, surface, duration, unit, intensity, notes: notes.trim() });
     }}>
       <label>Body region<select required value={location} onChange={event => {
-        setLocation(event.target.value); setSurface(''); controls.current?.clear();
+        setAutoRotate(false); setLocation(event.target.value); setSurface(''); controls.current?.clear();
       }}><option value="">Choose a region</option>{regions.map(region => <option key={region}>{region}</option>)}</select></label>
       {surface && <p className="muted">Selected surface: {surface}</p>}
       <div className="fields"><label>How long?<input required type="number" min="1" max="999" value={duration} onChange={event => setDuration(event.target.value)} /></label>
