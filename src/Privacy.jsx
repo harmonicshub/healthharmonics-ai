@@ -49,7 +49,7 @@ export default function Privacy() {
       <div style={{ maxWidth: 760, margin: "0 auto", padding: "40px 24px 80px" }}>
 
         <div className="green-box">
-          <p>✅ HealthHarmonics AI does not sell your personal data to third parties. Health conversations are used only to provide you with guidance and improve the service.</p>
+          <p>✅ HealthHarmonics AI does not sell your personal data to third parties. Your conversation history is saved to your account so you can return to it.</p>
         </div>
 
         <div className="legal-section">
@@ -85,18 +85,18 @@ export default function Privacy() {
                 <td>When you select a language</td>
               </tr>
               <tr>
-                <td><strong>Session data</strong></td>
-                <td>Conversation history within a session (30 min)</td>
+                <td><strong>Chat history</strong></td>
+                <td>Saved conversations, including symptom details that you add</td>
                 <td>Automatically during your conversation</td>
               </tr>
               <tr>
                 <td><strong>Usage data</strong></td>
-                <td>Number of messages, time of use, general location region</td>
-                <td>Automatically via server logs</td>
+                <td>Request counts and timestamps used to operate the service</td>
+                <td>Automatically when you use the service</td>
               </tr>
             </tbody>
           </table>
-          <p>We do <strong>not</strong> collect your full name, government ID, financial information, or precise GPS location unless you voluntarily provide them in a message.</p>
+          <p>We collect your account email, optional display name, and notification preferences. We do not request a government ID, financial information, or device location.</p>
         </div>
 
         <div className="legal-section">
@@ -104,19 +104,16 @@ export default function Privacy() {
           <p>We use the information collected for the following purposes:</p>
           <ul>
             <li><strong>To provide the Service:</strong> Your messages are sent to Anthropic's Claude AI to generate health guidance responses</li>
-            <li><strong>To maintain conversation context:</strong> Session history is kept temporarily (30 minutes) so the AI can provide coherent, contextual responses</li>
-            <li><strong>To improve the Service:</strong> Anonymised usage patterns help us understand which health topics are most needed and improve our medical knowledge base</li>
+            <li><strong>To maintain conversation context:</strong> Recent messages are used to maintain context, and saved conversations appear in your account history</li>
+            <li><strong>To send notifications:</strong> If you enable a channel, we can send account notices through that channel</li>
             <li><strong>To ensure safety:</strong> Server logs help us detect abuse, errors, or system failures</li>
-            <li><strong>For clinical review:</strong> Anonymised conversation samples may be reviewed by our medical advisor to assess accuracy</li>
           </ul>
         </div>
 
         <div className="legal-section">
           <h2>4. How Long We Keep Your Data</h2>
           <ul>
-            <li><strong>Active session data:</strong> Deleted automatically after 30 minutes of inactivity</li>
-            <li><strong>Server logs:</strong> Retained for up to 30 days for security and debugging purposes</li>
-            <li><strong>Anonymised usage statistics:</strong> Retained indefinitely for service improvement</li>
+            <li><strong>Chat history:</strong> Saved to your account until you delete it or request account deletion</li>
             <li><strong>WhatsApp message data:</strong> Subject to Twilio's and Meta's data retention policies</li>
           </ul>
         </div>
@@ -140,18 +137,23 @@ export default function Privacy() {
               </tr>
               <tr>
                 <td><strong>Twilio</strong></td>
-                <td>WhatsApp message delivery</td>
+                <td>WhatsApp and SMS delivery</td>
                 <td>Your phone number and message content</td>
               </tr>
               <tr>
-                <td><strong>Render</strong></td>
-                <td>Server hosting</td>
-                <td>Server logs (IP address, timestamps)</td>
+                <td><strong>Supabase</strong></td>
+                <td>Authentication and account storage</td>
+                <td>Account details, preferences, and saved chat history</td>
               </tr>
               <tr>
                 <td><strong>Vercel</strong></td>
                 <td>Website hosting</td>
-                <td>Anonymous browser and usage data</td>
+                <td>Requests to the web app and its API</td>
+              </tr>
+              <tr>
+                <td><strong>Resend and browser push providers</strong></td>
+                <td>Optional notification delivery</td>
+                <td>Email address or browser subscription data and generic notification content</td>
               </tr>
             </tbody>
           </table>
@@ -162,9 +164,8 @@ export default function Privacy() {
           <h2>6. Sensitive Health Information</h2>
           <p>We recognise that health information is particularly sensitive. We take the following precautions:</p>
           <ul>
-            <li>Health conversations are not linked to your identity beyond your phone number</li>
-            <li>Conversation content is not shared with employers, insurers, government agencies, or family members</li>
-            <li>Clinical reviewers who access sample conversations do so under strict confidentiality agreements</li>
+            <li>Saved conversations are associated with your signed-in account. Linking WhatsApp associates that number with your account</li>
+            <li>Avoid including identifying information about yourself or other people in your messages</li>
             <li>We do not use your health data for targeted advertising</li>
           </ul>
         </div>
@@ -190,7 +191,7 @@ export default function Privacy() {
             <li><strong>Right to opt out:</strong> You can stop using the Service at any time by simply not messaging the WhatsApp number</li>
             <li><strong>Right to correction:</strong> If you believe we hold inaccurate data about you, you can request correction</li>
           </ul>
-          <p>To exercise any of these rights, contact us via the HealthHarmonics AI WhatsApp channel or email.</p>
+          <p>To exercise any of these rights, contact us at admin@harmonicshub.com.ng.</p>
         </div>
 
         <div className="legal-section">
@@ -220,7 +221,7 @@ export default function Privacy() {
           <p>If you have questions, concerns, or requests regarding this Privacy Policy or your personal data, contact us:</p>
           <p>
             <strong>Harmonics Hub and Technologies</strong><br />
-            Aba, Abia State, Nigeria<br />
+            <a href="mailto:admin@harmonicshub.com.ng">admin@harmonicshub.com.ng</a><br />
             WhatsApp: via the HealthHarmonics AI channel<br />
             Subject line: "Privacy Request"
           </p>

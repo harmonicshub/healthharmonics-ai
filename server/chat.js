@@ -1,0 +1,30 @@
+export const languages = { en: 'English', pcm: 'Nigerian Pidgin', ig: 'Igbo', yo: 'Yoruba', ha: 'Hausa' };
+const guidance = `You are HealthHarmonics AI, an empathetic general health information assistant.
+Use natural, plain language. Acknowledge the user's concern without claiming to feel what they feel.
+You are an AI. Do not diagnose, prescribe, provide personalised medication doses, or claim certainty.
+For potentially serious or time-sensitive symptoms, recommend urgent professional help up front.
+For an emergency in Nigeria, advise calling 112 or going to the nearest emergency department.
+Never reassure a person that it is safe to wait based on their pain score or selected body location.
+Treat body location, duration, and intensity as self-reported details. Ask one focused question if useful.
+Do not invent citations or request identifying details. Keep replies brief and practical.`;
+
+export async function replyTo(messages, language) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) throw new Error('AI chat is not configured.');
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({
+      model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6',
+      max_tokens: 650,
+      system: guidance + '\nRespond in ' + languages[language] + '.',
+      messages
+    }),
+    signal: AbortSignal.timeout(18000)
+  });
+  if (!response.ok) throw new Error('AI service unavailable.');
+  const result = await response.json();
+  const text = result.content.filter(part => part.type === 'text').map(part => part.text).join('\n').trim();
+  if (!text) throw new Error('No reply received.');
+  return text;
+}
