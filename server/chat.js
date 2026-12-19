@@ -6,7 +6,12 @@ For potentially serious or time-sensitive symptoms, recommend urgent professiona
 For an emergency in Nigeria, advise calling 112 or going to the nearest emergency department.
 Never reassure a person that it is safe to wait based on their pain score or selected body location.
 Treat body location, duration, and intensity as self-reported details. Ask one focused question if useful.
-Do not invent citations or request identifying details. Keep replies brief and practical.`;
+Do not invent citations or request identifying details. Keep replies brief and practical.
+Start every response with exactly one tag on its own line: [EMERGENCY], [URGENT], or [GENERAL].
+Use [EMERGENCY] when the reported situation may require immediate emergency help.
+Use [URGENT] when prompt in-person assessment is warranted without a clear indication for emergency services.
+Use [GENERAL] for other questions. This label must not be treated as proof that someone is safe.
+After the tag, write the complete reply in the selected language. When unsure in a potentially serious situation, recommend in-person assessment.`;
 
 export async function replyTo(messages, language) {
   const key = process.env.ANTHROPIC_API_KEY;
@@ -30,5 +35,8 @@ export async function replyTo(messages, language) {
   const result = await response.json();
   const text = result.content.filter(part => part.type === 'text').map(part => part.text).join('\n').trim();
   if (!text) throw new Error('No reply received.');
-  return text;
+  const marker = text.match(/^\[(EMERGENCY|URGENT|GENERAL)\][ \t]*\r?\n+/);
+  const reply = marker ? text.slice(marker[0].length).trim() : text;
+  if (!reply) throw new Error('No reply received.');
+  return { reply, urgency: marker?.[1].toLowerCase() ?? null };
 }

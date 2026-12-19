@@ -29,8 +29,8 @@ export default async function handler(req, res) {
     if (error) throw error;
     if (!data) return json(res, 429, { error: 'You have reached today’s chat limit.' });
     stage = 'anthropic_reply';
-    const reply = await replyTo(messages.map(({ role, content }) => ({ role, content })), language);
-    return json(res, 200, { reply });
+    const result = await replyTo(messages.map(({ role, content }) => ({ role, content })), language);
+    return json(res, 200, result);
   } catch (error) {
     const code = typeof error?.code === 'string' && /^(?:[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(error.code)
       ? error.code : undefined;

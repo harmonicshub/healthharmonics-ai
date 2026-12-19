@@ -136,3 +136,9 @@ form{display:grid;gap:.85rem}
 @media(max-width:720px){.marvie-hero-band::before{background-position:36% 43%}.marvie-hero-band::after{background:linear-gradient(180deg,rgba(5,38,46,.79),rgba(5,38,46,.72))}}
 @media(prefers-reduced-motion:reduce){.marvie-hero-band::before{animation:none}}
 .model-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin:.65rem 0}
+.account-details{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:12px;background:#fff}
+.account-details p,.emergency p{margin-bottom:0}
+.care-alert{border:1px solid #e49987}
+.care-alert h2{font-size:1.05rem;margin:0 0 .35rem}
+.care-links{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin-top:.6rem}
+.emergency .care-call{display:inline-block;padding:.55rem .75rem;background:#8a251a;color:#fff;border-radius:8px;text-decoration:none}

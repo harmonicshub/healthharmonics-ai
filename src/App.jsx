@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { api, auth, languages, preview } from './client.js';
 import { installWebApp } from './install.js';
 import PrivacySettings from './PrivacySettings.jsx';
+import AccountDetails from './AccountDetails.jsx';
+import CareActions from './CareActions.jsx';
 import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
 import './App.css';
 
@@ -139,7 +141,7 @@ function base64Key(value) {
   return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')), character => character.charCodeAt(0));
 }
 
-function Settings({ profile, session, onSave, onClearHistory, avatarName, picture, avatarChoice, onSaveAvatar }) {
+function Settings({ profile, session, onSave, onClearHistory, avatarName, picture, avatarChoice, onSaveAvatar, accountDetails, onSaveAccountDetails }) {
   const [draft, setDraft] = useState(profile);
   const [notice, setNotice] = useState('');
   const [link, setLink] = useState('');
@@ -206,6 +208,7 @@ function Settings({ profile, session, onSave, onClearHistory, avatarName, pictur
   return <section className="settings">
     <h1>Edit profile</h1><p className="muted">{session.user.email}</p>
     <AvatarSettings name={avatarName} image={picture} choice={avatarChoice} onSave={onSaveAvatar} />
+    <AccountDetails {...accountDetails} onSave={onSaveAccountDetails} />
     <form onSubmit={save}>
       <label>Display name<input maxLength={60} value={draft.display_name} onChange={event => setDraft({ ...draft, display_name: event.target.value })} /></label>
       <label>Preferred language<select value={draft.language} onChange={event => setDraft({ ...draft, language: event.target.value })}>
@@ -237,6 +240,7 @@ function Workspace({ session, onLogout }) {
   const accountId = session.user.id;
   const signupLanguage = session.user.user_metadata?.preferred_language;
   const [previewAvatar, setPreviewAvatar] = useState(null);
+  const [previewDetails, setPreviewDetails] = useState({ age: null, gender: '' });
   const [profile, setProfile] = useState(defaults);
   const [chats, setChats] = useState([]);
   const [id, setId] = useState(null);
@@ -310,10 +314,10 @@ function Workspace({ session, onLogout }) {
     const next = [...messages, { role: 'user', content }];
     setMessages(next);
     try {
-      const reply = isPreview
-        ? 'That sounds uncomfortable. Can you tell me when you first noticed it? (Local preview response.)'
-        : (await api('chat', { language: profile.language, messages: next.slice(-11) }, session)).reply;
-      const complete = [...next, { role: 'assistant', content: reply }];
+      const result = isPreview
+        ? { reply: 'That sounds uncomfortable. Can you tell me when you first noticed it? (Local preview response.)' }
+        : await api('chat', { language: profile.language, messages: next.slice(-11) }, session);
+      const complete = [...next, { role: 'assistant', content: result.reply, urgency: result.urgency ?? null }];
       setMessages(complete); setDraft(''); setSymptom(null);
       const chat = { id: id || crypto.randomUUID(), title: complete[0].content.slice(0, 66), messages: complete.slice(-100), updated_at: new Date().toISOString() };
       if (!isPreview) {
@@ -345,6 +349,18 @@ function Workspace({ session, onLogout }) {
   const avatarName = profile.display_name || metadata.full_name || session.user.email?.split('@')[0];
   const picture = metadata.avatar_url || metadata.picture;
   const avatarChoice = isPreview ? previewAvatar : metadata.hh_avatar;
+  const accountDetails = isPreview ? previewDetails : { age: metadata.hh_age, gender: metadata.hh_gender };
+  const bodyDefault = ['male', 'female'].includes(accountDetails.gender) ? accountDetails.gender : '';
+  const lastReply = messages.findLast(message => message.role === 'assistant');
+
+  async function saveAccountDetails({ age, gender }) {
+    if (isPreview) setPreviewDetails({ age, gender });
+    else {
+      const { error } = await auth.auth.updateUser({ data: { hh_age: age, hh_gender: gender || null } });
+      if (error) throw error;
+    }
+    setModelType('');
+  }
   async function saveAvatar(choice) {
     if (isPreview) {
       setPreviewAvatar(choice);
@@ -376,11 +392,12 @@ function Workspace({ session, onLogout }) {
         </button>
       </aside>
       {settings ? <Settings profile={profile} session={session} onSave={saveProfile} onClearHistory={clearHistory}
-        avatarName={avatarName} picture={picture} avatarChoice={avatarChoice} onSaveAvatar={saveAvatar} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
+        avatarName={avatarName} picture={picture} avatarChoice={avatarChoice} onSaveAvatar={saveAvatar}
+        accountDetails={accountDetails} onSaveAccountDetails={saveAccountDetails} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
         <section className="chat">
           <div className="section-header"><h1>{greeting(profile.display_name)}</h1>
             {id && <button disabled={busy} onClick={removeChat}>Delete chat</button>}</div>
-          <p className="emergency">For an emergency in Nigeria, call <a href="tel:112">112</a>. Do not wait for a chat reply.</p>
+          <CareActions urgency={lastReply?.urgency} />
           {isPreview && <p className="muted">Local preview. Replies are simulated and conversations are kept only while this page is open.</p>}
           <div className="messages" role="log" aria-live="polite">
             {!messages.length && <ChatMessage role="assistant" content="I’m MARVIE. What would you like to talk about today?" />}
@@ -402,7 +419,7 @@ function Workspace({ session, onLogout }) {
           </form>
           <p className="muted chat-note">General health information. Keep identifying details out of chat.</p>
         </section>
-        {picker && <Suspense fallback={<p>Loading body model…</p>}><BodyPicker modelType={modelType} onModelChange={setModelType} onClose={() => setPicker(false)} onAdd={value => { setSymptom(value); setPicker(false); }} /></Suspense>}
+        {picker && <Suspense fallback={<p>Loading body model…</p>}><BodyPicker modelType={modelType || bodyDefault} onModelChange={setModelType} onClose={() => setPicker(false)} onAdd={value => { setSymptom(value); setPicker(false); }} /></Suspense>}
       </main>}
     </div>
   </div>;

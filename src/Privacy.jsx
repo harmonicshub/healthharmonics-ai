@@ -95,7 +95,7 @@ export default function Privacy() {
               </tr>
             </tbody>
           </table>
-          <p>We collect your account email, optional display name and profile picture, and notification preferences. We do not request a government ID, financial information, or device location.</p>
+          <p>We collect your account email, optional display name, profile picture, age and gender, and notification preferences. Gender can set the default body model; your saved age and gender are not automatically included in AI requests. We do not request a government ID, financial information, or device location.</p>
         </div>
 
         <div className="legal-section">

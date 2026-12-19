@@ -58,7 +58,7 @@ export default async function handler(req, res) {
         ['user', 'assistant'].includes(item.role) && typeof item.content === 'string')
         .slice(-10).map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
     }
-    const answer = await replyTo([...history, { role: 'user', content: text }], language);
+    const { reply: answer } = await replyTo([...history, { role: 'user', content: text }], language);
     const saved = await db.rpc('hh_save_whatsapp_exchange', {
       p_phone: phone, p_user: account.user_id, p_question: text, p_answer: answer
     });

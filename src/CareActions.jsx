@@ -1,0 +1,25 @@
+function NearbyCareLink({ emergency = false }) {
+  const search = emergency ? 'hospital emergency department near me' : 'hospital or urgent care clinic near me';
+  const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(search);
+  return <a href={url} target="_blank" rel="noopener noreferrer">Find nearby {emergency ? 'emergency care' : 'hospitals or clinics'}</a>;
+}
+
+export default function CareActions({ urgency }) {
+  if (urgency !== 'urgent' && urgency !== 'emergency') {
+    return <aside className="emergency">
+      <p>For an emergency in Nigeria, <a href="tel:112">call 112</a>. Do not wait for a chat reply.</p>
+      <NearbyCareLink />
+    </aside>;
+  }
+  const emergency = urgency === 'emergency';
+  return <aside className="emergency care-alert" role="alert">
+    <h2>{emergency ? 'Seek emergency care now' : 'Seek urgent medical care'}</h2>
+    <p>{emergency
+      ? 'If you are in Nigeria, call 112 now. If you are elsewhere, call your local emergency number.'
+      : 'Contact a healthcare professional promptly. If the situation becomes life-threatening, call your local emergency number.'}</p>
+    <div className="care-links">
+      {emergency && <a className="care-call" href="tel:112">Call 112 in Nigeria</a>}
+      <NearbyCareLink emergency={emergency} />
+    </div>
+  </aside>;
+}
