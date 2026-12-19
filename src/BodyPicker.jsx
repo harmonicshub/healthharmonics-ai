@@ -13,6 +13,7 @@ function bodyRegion({ x, y, z }) {
   const width = Math.abs(x);
   if (y > 3.19) return 'Head';
   if (y > 3.04 && width < .2) return 'Neck';
+  if (width > .65 && y > 1.45 && y <= 1.82) return side + 'hand';
   if (width > .43 && y > 1.82) {
     if (y > 2.93) return side + 'shoulder';
     if (y > 2.65) return side + 'upper arm';
@@ -37,7 +38,7 @@ function disposeModel(model) {
   });
 }
 
-export default function BodyPicker({ onAdd, onClose }) {
+export default function BodyPicker({ onAdd, onClose, modelType, onModelChange }) {
   const canvas = useRef(null);
   const controls = useRef(null);
   const [location, setLocation] = useState('');
@@ -50,6 +51,7 @@ export default function BodyPicker({ onAdd, onClose }) {
   const [modelReady, setModelReady] = useState(false);
 
   useEffect(() => {
+    if (!modelType) return;
     const element = canvas.current;
     let renderer;
     try {
@@ -71,7 +73,7 @@ export default function BodyPicker({ onAdd, onClose }) {
     const geometry = new THREE.SphereGeometry(1, 24, 16);
     let disposed = false;
     let model;
-    new GLTFLoader().load('/body-model.glb', asset => {
+    new GLTFLoader().load(modelType === 'female' ? '/body-model-female.glb' : '/body-model.glb', asset => {
       if (disposed) {
         disposeModel(asset.scene);
         return;
@@ -162,13 +164,23 @@ export default function BodyPicker({ onAdd, onClose }) {
       geometry.dispose(); markerMaterial.dispose(); renderer.dispose();
       controls.current = null;
     };
-  }, []);
+  }, [modelType]);
+
+  function changeModel(next) {
+    if (next === modelType) return;
+    setModelReady(false); setUnavailable(false); setLocation(''); setSurface('');
+    onModelChange(next);
+  }
 
   return <section className="symptom" aria-label="Symptom details">
     <header className="section-header"><h2>Where does it hurt?</h2><button type="button" onClick={onClose} aria-label="Close symptom picker">Close</button></header>
-    <canvas ref={canvas} className="body-canvas" hidden={unavailable} aria-label="Rotatable 3D body. Drag to rotate and tap to select." />
-    {!unavailable && !modelReady && <p role="status">Loading body model…</p>}
-    {unavailable ? <p>Choose a body region below.</p> : <div className="body-controls">
+    <div className="model-controls" role="group" aria-label="Choose a body model">
+      <button type="button" aria-pressed={modelType === 'male'} onClick={() => changeModel('male')}>Male</button>
+      <button type="button" aria-pressed={modelType === 'female'} onClick={() => changeModel('female')}>Female</button>
+    </div>
+    <canvas ref={canvas} className="body-canvas" hidden={!modelType || unavailable} aria-label="Rotatable 3D body. Drag to rotate and tap to select." />
+    {modelType && !unavailable && !modelReady && <p role="status">Loading body model…</p>}
+    {!modelType || unavailable ? <p>Choose a body model above or select a body region below.</p> : <div className="body-controls">
       <button type="button" onClick={() => controls.current?.rotate(-Math.PI/4, true)}>Rotate left</button>
       <button type="button" onClick={() => controls.current?.rotate(0)}>Front</button>
       <button type="button" onClick={() => controls.current?.rotate(Math.PI)}>Back</button>

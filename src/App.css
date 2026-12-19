@@ -77,7 +77,6 @@ form{display:grid;gap:.85rem}
 .history .sidebar-logout{align-self:flex-start;margin-top:auto;text-align:center}
 .sidebar-collapsed .sidebar-logout{align-self:stretch;padding:.3rem;font-size:1.15rem}
 .message-row{display:flex;align-items:flex-start;gap:.5rem}
-.message-row.user-row{justify-content:flex-end}
 .message-row .message{max-width:min(calc(100% - 46px),620px)}
 @media(max-width:640px){
   .workspace,.workspace.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
@@ -123,3 +122,17 @@ form{display:grid;gap:.85rem}
 .avatar-choices button[title]{padding:.15rem;min-height:44px;width:44px;display:grid;place-items:center}
 .avatar-settings p[role=status]{margin-bottom:0}
 .body-canvas{height:clamp(300px,44vh,410px);background:radial-gradient(ellipse at 50% 80%,#f1f4f4,#fff 72%);border-radius:12px}
+.app-header .brand,.marvie-home-nav .brand{width:132px}
+.marvie-home-nav{padding-block:.3rem;gap:.65rem}
+.user-row{width:fit-content;max-width:100%;margin-inline-start:auto;flex-direction:row;justify-content:flex-start}
+.marvie-hero-band{position:relative;isolation:isolate;overflow:hidden;background:#082d37}
+.marvie-hero-band::before,.marvie-hero-band::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.marvie-hero-band::before{background:url("/marvie-hospital.webp") 53% 43% / cover no-repeat;animation:marvie-hospital-pan 14s ease-in-out infinite alternate}
+.marvie-hero-band::after{background:linear-gradient(90deg,rgba(5,38,46,.9),rgba(5,38,46,.65) 55%,rgba(5,38,46,.7))}
+.marvie-hero h1{color:#fff}
+.marvie-hero>div:first-child p{color:#e9f7f4}
+.marvie-hero .home-action{background:#6de2c6;color:#082d37}
+@keyframes marvie-hospital-pan{from{transform:scale(1.05) translateX(-1%)}to{transform:scale(1.20) translateX(3%)}}
+@media(max-width:720px){.marvie-hero-band::before{background-position:36% 43%}.marvie-hero-band::after{background:linear-gradient(180deg,rgba(5,38,46,.79),rgba(5,38,46,.72))}}
+@media(prefers-reduced-motion:reduce){.marvie-hero-band::before{animation:none}}
+.model-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin:.65rem 0}

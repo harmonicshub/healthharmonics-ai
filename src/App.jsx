@@ -11,8 +11,8 @@ const defaults = { display_name: '', language: 'en', notifications: {} };
 const logo = '/healthharmonics-logo.webp';
 const previewSession = { user: { id: 'local-preview', email: 'preview@example.test' } };
 
-function Brand() {
-  return <Link to="/marvie" className="brand" aria-label="MARVIE homepage"><img src={logo} alt="HealthHarmonics AI" /></Link>;
+function Brand({ compact = false }) {
+  return <Link to="/marvie" className="brand" aria-label="MARVIE homepage"><img src={compact ? "/healthharmonics-header-logo.webp" : logo} alt="HealthHarmonics AI" /></Link>;
 }
 
 function Avatar({ name, image, choice, assistant = false }) {
@@ -244,6 +244,7 @@ function Workspace({ session, onLogout }) {
   const [draft, setDraft] = useState('');
   const [symptom, setSymptom] = useState(null);
   const [picker, setPicker] = useState(false);
+  const [modelType, setModelType] = useState('');
   const [settings, setSettings] = useState(false);
   const [collapsed, setCollapsed] = useState(() => matchMedia('(max-width: 640px)').matches);
   const [notice, setNotice] = useState('');
@@ -353,7 +354,7 @@ function Workspace({ session, onLogout }) {
     if (error) throw error;
   }
   return <div className="app-shell">
-    <header className="app-header"><Brand /><nav>
+    <header className="app-header"><Brand compact /><nav>
       <button className="profile-button" type="button" title={settings ? 'Back to chat' : 'Profile and settings'}
         aria-label={settings ? 'Back to chat' : 'Profile and settings'} disabled={busy || !ready}
         onClick={() => { setSettings(!settings); setPicker(false); }}>
@@ -401,7 +402,7 @@ function Workspace({ session, onLogout }) {
           </form>
           <p className="muted chat-note">General health information. Keep identifying details out of chat.</p>
         </section>
-        {picker && <Suspense fallback={<p>Loading body model…</p>}><BodyPicker onClose={() => setPicker(false)} onAdd={value => { setSymptom(value); setPicker(false); }} /></Suspense>}
+        {picker && <Suspense fallback={<p>Loading body model…</p>}><BodyPicker modelType={modelType} onModelChange={setModelType} onClose={() => setPicker(false)} onAdd={value => { setSymptom(value); setPicker(false); }} /></Suspense>}
       </main>}
     </div>
   </div>;

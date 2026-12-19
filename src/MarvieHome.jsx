@@ -11,10 +11,11 @@ const features = [
 export default function MarvieHome() {
   return <div className="marvie-home">
     <header className="marvie-home-nav">
-      <Link to="/marvie" className="brand"><img src="/healthharmonics-logo.webp" alt="HealthHarmonics AI home" /></Link>
+      <Link to="/marvie" className="brand"><img src="/healthharmonics-header-logo.webp" alt="HealthHarmonics AI home" /></Link>
       <nav aria-label="Homepage navigation"><a href="#features">Features</a><a href="#about">About</a><Link className="home-action" to="/">Open chat</Link></nav>
     </header>
     <main>
+      <div className="marvie-hero-band">
       <section className="marvie-hero">
         <div>
           <h1>Health questions, in your own words.</h1>
@@ -28,6 +29,7 @@ export default function MarvieHome() {
           <p className="example-caption">Example of details you can add before sending a message.</p>
         </div>
       </section>
+      </div>
 
       <section id="features" className="marvie-section">
         <h2>What makes MARVIE different</h2>
