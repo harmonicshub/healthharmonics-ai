@@ -1,13 +1,35 @@
 let pendingPrompt;
 let installed = false;
+const subscribers = new Set();
+
+function notifyInstallChange() {
+  subscribers.forEach(callback => callback());
+}
+
+export function subscribeToInstall(callback) {
+  subscribers.add(callback);
+  return () => subscribers.delete(callback);
+}
+
+export function installMethod() {
+  if (installed || matchMedia('(display-mode: standalone)').matches || navigator.standalone) return null;
+  if (pendingPrompt) return 'native';
+  const userAgent = navigator.userAgent;
+  const appleMobile = /iPhone|iPad|iPod/.test(userAgent) ||
+    (/Macintosh/.test(userAgent) && navigator.maxTouchPoints > 1);
+  const safari = /Version\/[\d.]+.*Safari\//.test(userAgent);
+  return appleMobile && safari ? 'home-screen' : null;
+}
 
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   pendingPrompt = event;
+  notifyInstallChange();
 });
 window.addEventListener('appinstalled', () => {
   installed = true;
   pendingPrompt = undefined;
+  notifyInstallChange();
 });
 
 export function registerWebApp() {
@@ -17,22 +39,14 @@ export function registerWebApp() {
 }
 
 export async function installWebApp() {
-  if (installed || matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
-    return 'The web app is already installed.';
+  if (!pendingPrompt) return false;
+  const event = pendingPrompt;
+  pendingPrompt = undefined;
+  try {
+    await event.prompt();
+    const { outcome } = await event.userChoice;
+    return outcome === 'accepted' || outcome === 'dismissed';
+  } finally {
+    notifyInstallChange();
   }
-  if (pendingPrompt) {
-    const event = pendingPrompt;
-    pendingPrompt = undefined;
-    try {
-      await event.prompt();
-      return (await event.userChoice).outcome === 'accepted' ? 'Installation accepted.' : 'Installation dismissed.';
-    } catch {
-      // Some browsers only offer installation from their menu.
-    }
-  }
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
-    return 'In Safari, tap Share, then Add to Home Screen.';
-  }
-  return 'Open this page in Chrome or Edge and choose Install app from the address bar or browser menu. On Mac Safari, choose File → Add to Dock.';
 }

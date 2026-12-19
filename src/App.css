@@ -194,3 +194,7 @@ form{display:grid;gap:.85rem}
 .mobile-menu-content .sidebar-content button{text-align:left;overflow-wrap:anywhere}
 .mobile-menu-close{align-self:flex-end}
 .mobile-menu-logout{align-self:flex-start;margin-top:auto}
+
+.install-banner{position:fixed;inset:calc(env(safe-area-inset-top) + .6rem) 0 auto;z-index:20;margin-inline:auto;width:min(calc(100% - 1.2rem),540px);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem;padding:.8rem 1rem;border:1px solid #bdded6;border-radius:12px;background:#f6fdfa;box-shadow:0 10px 30px #102d4533}
+.install-banner p{margin:0;color:var(--muted);font-size:.9rem}
+.install-banner-actions{display:flex;gap:.4rem;margin-inline-start:auto}

@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { api, auth, languages, preview } from './client.js';
-import { installWebApp } from './install.js';
+import { installMethod, installWebApp, subscribeToInstall } from './install.js';
 import PrivacySettings from './PrivacySettings.jsx';
 import AccountDetails from './AccountDetails.jsx';
 import CareActions from './CareActions.jsx';
@@ -131,7 +131,6 @@ function SignIn({ onPreview }) {
       {preview && <button type="button" onClick={onPreview}>Open local UI preview</button>}
       {!auth && <p className="muted">Account sign-in is unavailable until the authentication service is connected.</p>}
       <p role="status">{notice}</p>
-      <button type="button" onClick={async () => setNotice(await installWebApp())}>Install web app</button>
       <footer><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms</Link></footer>
     </section>
   </main>;
@@ -237,7 +236,6 @@ function Settings({ profile, session, onSave, onClearHistory, avatarName, pictur
         linkStatus === 'unavailable' ? 'Status unavailable' : 'Not linked'}
     </span>{linkStatus !== 'linked' && <button disabled={isPreview || linkStatus === 'checking'} onClick={connect}>Link WhatsApp</button>}</div>
     {link && <a href={link} target="_blank" rel="noopener noreferrer">Open WhatsApp and send the one-time code</a>}
-    <div className="setting-row"><span>Install on this device</span><button onClick={async () => setNotice(await installWebApp())}>Install web app</button></div>
     <p role="status">{notice}</p>
     <PrivacySettings enabled={!isPreview} onClearHistory={onClearHistory} />
   </section>;
@@ -474,6 +472,45 @@ function Workspace({ session, onLogout }) {
   </div>;
 }
 
+function InstallBanner() {
+  const method = useSyncExternalStore(subscribeToInstall, installMethod);
+  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem('hh_install_dismissed') === '1');
+  const [instructions, setInstructions] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  function dismiss() {
+    sessionStorage.setItem('hh_install_dismissed', '1');
+    setDismissed(true);
+  }
+
+  async function install() {
+    if (method === 'home-screen') {
+      setInstructions('In Safari, tap Share, then Add to Home Screen.');
+      return;
+    }
+    setBusy(true);
+    try {
+      if (await installWebApp()) dismiss();
+      else setInstructions('Look for the install option in your browser menu.');
+    } catch {
+      setInstructions('Look for the install option in your browser menu.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (dismissed || (!method && !instructions && !busy)) return null;
+  return <aside className="install-banner" aria-label="Install MARVIE">
+    <div><strong>Install MARVIE</strong>
+      <p role="status">{instructions || 'Add MARVIE to your device for quick access.'}</p>
+    </div>
+    <div className="install-banner-actions">
+      {!instructions && <button type="button" className="primary" disabled={busy} onClick={install}>Install</button>}
+      <button type="button" onClick={dismiss}>{instructions ? 'Close' : 'Not now'}</button>
+    </div>
+  </aside>;
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(Boolean(auth));
@@ -496,7 +533,10 @@ export default function App() {
     else await auth.auth.signOut();
   }
   if (splash || loading) return <main className="splash" aria-label="Loading HealthHarmonics AI"><img src={logo} alt="HealthHarmonics AI" /></main>;
-  return session
-    ? <Workspace key={session.user.id} session={session} onLogout={logout} />
-    : <SignIn onPreview={() => setSession(previewSession)} />;
+  return <>
+    <InstallBanner />
+    {session
+      ? <Workspace key={session.user.id} session={session} onLogout={logout} />
+      : <SignIn onPreview={() => setSession(previewSession)} />}
+  </>;
 }
