@@ -14,6 +14,25 @@ function Brand() {
   return <div className="brand"><img src={logo} alt="HealthHarmonics AI" /></div>;
 }
 
+function Avatar({ name, image, assistant = false }) {
+  const [failedImage, setFailedImage] = useState(null);
+  let picture = null;
+  if (assistant) picture = '/icon-192.png';
+  else if (typeof image === 'string' && image.startsWith('https://') && image !== failedImage) picture = image;
+  const initials = name?.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase() || 'U';
+  return <span className={assistant ? 'avatar marvie-avatar' : 'avatar'} aria-hidden="true">
+    {picture ? <img src={picture} alt="" referrerPolicy="no-referrer" onError={() => setFailedImage(picture)} /> : initials}
+  </span>;
+}
+
+function ChatMessage({ role, content, name, picture }) {
+  const assistant = role === 'assistant';
+  return <div className={'message-row ' + (assistant ? 'assistant-row' : 'user-row')}>
+    <Avatar name={name} image={picture} assistant={assistant} />
+    <p className={'message ' + (assistant ? 'assistant' : 'user')}><span className="sr-only">{assistant ? 'MARVIE: ' : 'You: '}</span>{content}</p>
+  </div>;
+}
+
 function SignIn({ onPreview }) {
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
@@ -175,6 +194,7 @@ function Workspace({ session, onLogout }) {
   const [symptom, setSymptom] = useState(null);
   const [picker, setPicker] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => matchMedia('(max-width: 640px)').matches);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(isPreview);
@@ -249,15 +269,30 @@ function Workspace({ session, onLogout }) {
     }
     setChats([]); setId(null); setMessages([]); setDraft(''); setSymptom(null); setNotice('');
   }
+  const metadata = session.user.user_metadata || {};
+  const avatarName = profile.display_name || metadata.full_name || session.user.email?.split('@')[0];
+  const picture = metadata.avatar_url || metadata.picture;
   return <div className="app-shell">
     <header className="app-header"><Brand /><nav>
-      <button disabled={busy || !ready} onClick={() => { setSettings(!settings); setPicker(false); }}>{settings ? 'Back to chat' : 'Profile and settings'}</button>
-      <button disabled={busy} onClick={onLogout}>Log out</button>
+      <button className="profile-button" type="button" title={settings ? 'Back to chat' : 'Profile and settings'}
+        aria-label={settings ? 'Back to chat' : 'Profile and settings'} disabled={busy || !ready}
+        onClick={() => { setSettings(!settings); setPicker(false); }}>
+        <Avatar name={avatarName} image={picture} />
+      </button>
     </nav></header>
-    <div className="workspace">
-      <aside className="history"><button className="primary" disabled={busy || !ready} onClick={() => openChat(null)}>New chat</button>
-        <h2>Chat history</h2>{!chats.length && <p className="muted">No saved conversations yet.</p>}
-        {chats.map(chat => <button key={chat.id} disabled={busy} aria-current={chat.id === id ? 'true' : undefined} onClick={() => openChat(chat)}>{chat.title}</button>)}
+    <div className={collapsed ? 'workspace sidebar-collapsed' : 'workspace'}>
+      <aside className="history" aria-label="Chat sidebar">
+        <button className="sidebar-toggle" type="button" aria-controls="sidebar-content" aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={() => setCollapsed(!collapsed)}><span aria-hidden="true">{collapsed ? '»' : '«'}</span></button>
+        <div id="sidebar-content" className="sidebar-content" hidden={collapsed}>
+          <button className="primary" disabled={busy || !ready} onClick={() => openChat(null)}>New chat</button>
+          <h2>Chat history</h2>{!chats.length && <p className="muted">No saved conversations yet.</p>}
+          {chats.map(chat => <button key={chat.id} disabled={busy} aria-current={chat.id === id ? 'true' : undefined} onClick={() => openChat(chat)}>{chat.title}</button>)}
+        </div>
+        <button className="sidebar-logout" type="button" aria-label="Log out" title="Log out" disabled={busy} onClick={onLogout}>
+          {collapsed ? <span aria-hidden="true">↪</span> : 'Log out'}
+        </button>
       </aside>
       {settings ? <Settings profile={profile} session={session} onSave={saveProfile} onClearHistory={clearHistory} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
         <section className="chat">
@@ -266,8 +301,8 @@ function Workspace({ session, onLogout }) {
           <p className="emergency">For an emergency in Nigeria, call <a href="tel:112">112</a>. Do not wait for a chat reply.</p>
           {isPreview && <p className="muted">Local preview. Replies are simulated and conversations are kept only while this page is open.</p>}
           <div className="messages" role="log" aria-live="polite">
-            {!messages.length && <p className="message assistant">I’m MARVIE. What would you like to talk about today?</p>}
-            {messages.map((message, i) => <p key={i} className={'message ' + message.role}>{message.content}</p>)}
+            {!messages.length && <ChatMessage role="assistant" content="I’m MARVIE. What would you like to talk about today?" />}
+            {messages.map((message, i) => <ChatMessage key={i} {...message} name={avatarName} picture={picture} />)}
             {busy && <p className="muted">MARVIE is replying…</p>}
             <div ref={tail} />
           </div>
