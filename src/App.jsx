@@ -208,12 +208,14 @@ function Settings({ profile, session, onSave, onClearHistory, avatarName, pictur
   return <section className="settings">
     <h1>Edit profile</h1><p className="muted">{session.user.email}</p>
     <AvatarSettings name={avatarName} image={picture} choice={avatarChoice} onSave={onSaveAvatar} />
-    <AccountDetails {...accountDetails} onSave={onSaveAccountDetails} />
-    <form onSubmit={save}>
-      <label>Display name<input maxLength={60} value={draft.display_name} onChange={event => setDraft({ ...draft, display_name: event.target.value })} /></label>
-      <label>Preferred language<select value={draft.language} onChange={event => setDraft({ ...draft, language: event.target.value })}>
+    <div className="profile-fields">
+      <label>Display name<input form="profile-settings-form" maxLength={60} value={draft.display_name} onChange={event => setDraft({ ...draft, display_name: event.target.value })} /></label>
+      <label>Preferred language<select form="profile-settings-form" value={draft.language} onChange={event => setDraft({ ...draft, language: event.target.value })}>
         {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
       </select></label>
+    </div>
+    <AccountDetails {...accountDetails} onSave={onSaveAccountDetails} />
+    <form id="profile-settings-form" onSubmit={save}>
       <h2>Notifications</h2>
       {['push', 'email', 'sms'].map(channel => <div key={channel} className="setting-row">
         <label className="check"><input type="checkbox" checked={Boolean(draft.notifications[channel])} onChange={event => setDraft({

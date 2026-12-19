@@ -136,6 +136,7 @@ form{display:grid;gap:.85rem}
 @media(max-width:720px){.marvie-hero-band::before{background-position:36% 43%}.marvie-hero-band::after{background:linear-gradient(180deg,rgba(5,38,46,.79),rgba(5,38,46,.72))}}
 @media(prefers-reduced-motion:reduce){.marvie-hero-band::before{animation:none}}
 .model-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin:.65rem 0}
+.profile-fields{display:grid;gap:.85rem}
 .account-details{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:12px;background:#fff}
 .account-details p,.emergency p{margin-bottom:0}
 .care-alert{border:1px solid #e49987}
