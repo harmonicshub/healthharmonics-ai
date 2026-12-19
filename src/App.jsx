@@ -50,7 +50,7 @@ function SignIn({ onPreview }) {
         <label>Password<input type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={8} value={password} required onChange={event => setPassword(event.target.value)} /></label>
         <button className="primary" disabled={!auth || busy}>{mode === 'signup' ? 'Create account' : 'Log in'}</button>
       </form>
-      <button type="button" disabled={!auth || busy} onClick={google}>Continue with Google</button>
+      <button type="button" disabled={!auth || busy} onClick={google} className="google-button"><img src="/google-g.png" alt="" width="20" height="20" />Continue with Google</button>
       {preview && <button type="button" onClick={onPreview}>Open local UI preview</button>}
       {!auth && <p className="muted">Account sign-in is unavailable until the authentication service is connected.</p>}
       <p role="status">{notice}</p>
@@ -74,8 +74,32 @@ function Settings({ profile, session, onSave, install }) {
   const [draft, setDraft] = useState(profile);
   const [notice, setNotice] = useState('');
   const [link, setLink] = useState('');
+  const [linkStatus, setLinkStatus] = useState('checking');
   const [busy, setBusy] = useState(false);
   const isPreview = session === previewSession;
+
+  useEffect(() => {
+    if (isPreview) return;
+    let active = true;
+    async function refreshStatus() {
+      try {
+        const { linked } = await api('whatsapp-link', { action: 'status' }, session);
+        if (!active) return;
+        setLinkStatus(linked ? 'linked' : 'unlinked');
+        if (linked) setLink('');
+      } catch {
+        if (active) setLinkStatus(previous => previous === 'checking' ? 'unavailable' : previous);
+      }
+    }
+    refreshStatus();
+    window.addEventListener('focus', refreshStatus);
+    const poll = link ? setInterval(refreshStatus, 3500) : undefined;
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshStatus);
+      clearInterval(poll);
+    };
+  }, [isPreview, link, session]);
 
   async function save(event) {
     event.preventDefault(); setBusy(true); setNotice('');
@@ -89,7 +113,8 @@ function Settings({ profile, session, onSave, install }) {
     setNotice(''); setLink('');
     try {
       const data = await api('whatsapp-link', { action: 'create' }, session);
-      setLink(data.url);
+      if (data.linked) setLinkStatus('linked');
+      else setLink(data.url);
     } catch (error) { setNotice(error.message); }
   }
   async function test(channel) {
@@ -125,7 +150,11 @@ function Settings({ profile, session, onSave, install }) {
       </div>)}
       <button className="primary" disabled={busy}>Save settings</button>
     </form>
-    <div className="setting-row"><span>WhatsApp</span><button disabled={isPreview} onClick={connect}>Link WhatsApp</button></div>
+    <div className="setting-row"><span>WhatsApp</span><span role="status">
+      {isPreview ? 'Unavailable in local preview' : linkStatus === 'linked' ? 'Linked' :
+        link ? 'Waiting for confirmation' : linkStatus === 'checking' ? 'Checking…' :
+        linkStatus === 'unavailable' ? 'Status unavailable' : 'Not linked'}
+    </span>{linkStatus !== 'linked' && <button disabled={isPreview || linkStatus === 'checking'} onClick={connect}>Link WhatsApp</button>}</div>
     {link && <a href={link} target="_blank" rel="noopener noreferrer">Open WhatsApp and send the one-time code</a>}
     <div className="setting-row"><span>Install on this device</span><button onClick={async () => setNotice(await install())}>Install web app</button></div>
     <p role="status">{notice}</p>
@@ -235,7 +264,12 @@ function Workspace({ session, onLogout, install }) {
           <button className="symptom-trigger" disabled={busy || !ready} onClick={() => setPicker(!picker)}>{picker ? 'Close symptom details' : 'Mark a symptom'}</button>
           {symptom && <div className="setting-row"><span>{symptom.location} · {symptom.duration} {symptom.unit} · {symptom.intensity}/10</span><button disabled={busy} onClick={() => setSymptom(null)}>Remove</button></div>}
           <form className="composer" onSubmit={send}>
-            <textarea aria-label="Message MARVIE" placeholder="Message MARVIE…" maxLength={2500} rows={2} value={draft} disabled={busy || !ready} onChange={event => setDraft(event.target.value)} />
+            <textarea aria-label="Message MARVIE" placeholder="Message MARVIE…" maxLength={2500} rows={2} value={draft} disabled={busy || !ready} onKeyDown={event => {
+              if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing ||
+                  !matchMedia('(pointer: fine)').matches) return;
+              event.preventDefault();
+              event.currentTarget.form.requestSubmit();
+            }} onChange={event => setDraft(event.target.value)} />
             <button className="primary" disabled={busy || !ready || (!draft.trim() && !symptom)}>Send</button>
           </form>
           <p className="muted chat-note">General health information. Keep identifying details out of chat.</p>
@@ -253,7 +287,7 @@ export default function App() {
   const installEvent = useRef(null);
   useEffect(() => {
     const intro = setTimeout(() => { sessionStorage.setItem('hh_intro', '1'); setSplash(false); },
-      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950);
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2250);
     function capture(event) { event.preventDefault(); installEvent.current = event; }
     window.addEventListener('beforeinstallprompt', capture);
     let subscription;

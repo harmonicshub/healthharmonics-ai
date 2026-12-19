@@ -11,7 +11,7 @@ input:not([type=checkbox],[type=range]),select,textarea{min-width:0;width:100%;p
 textarea{resize:vertical}
 form{display:grid;gap:.85rem}
 .splash{min-height:100dvh;display:grid;place-items:center}
-.splash img{width:min(64vw,460px);animation:intro .95s ease both}
+.splash img{width:min(64vw,460px);animation:intro 1.65s ease both}
 @keyframes intro{from{transform:scale(.75);opacity:.7}to{transform:scale(1.1);opacity:1}}
 .auth-layout{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .auth-panel{width:min(100% - 2.5rem,420px);margin:auto;padding:1.5rem 0;display:grid;gap:.9rem}
@@ -20,11 +20,12 @@ form{display:grid;gap:.85rem}
 .mode-switch,.fields{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
 .auth-art{display:grid;place-items:center;background:radial-gradient(ellipse at center,#e0f6ef,#dbe8f7 75%);border-radius:30% 0 0 30%}
 .auth-art img{width:min(90%,470px)}
-.brand{width:170px;height:55px;display:flex;align-items:center;overflow:hidden}
-.brand img{width:100%}
+.brand{width:170px;flex-shrink:0}.auth-panel .brand{width:215px;max-width:100%}
+.brand img{width:100%;height:auto}.google-button{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;padding-inline:12px}.google-button img{width:20px;height:20px;flex:none}
+.app-shell{min-height:100dvh;display:flex;flex-direction:column}
 .app-header{display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:white;border-bottom:1px solid var(--line);padding:.15rem 1.15rem}
 .app-header nav{display:flex;flex-wrap:wrap;gap:.45rem}
-.workspace{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:calc(100dvh - 60px)}
+.workspace{display:grid;grid-template-columns:190px minmax(0,1fr);flex:1}
 .history{background:#eef7f4;border-right:1px solid var(--line);padding:1rem;display:flex;flex-direction:column;gap:.55rem}
 .history h2{margin:.5rem 0 0}
 .history button{text-align:left;overflow-wrap:anywhere}
