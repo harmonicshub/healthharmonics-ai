@@ -134,7 +134,6 @@ function SignIn({ onPreview }) {
       <button type="button" onClick={async () => setNotice(await installWebApp())}>Install web app</button>
       <footer><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms</Link></footer>
     </section>
-    <aside className="auth-art" aria-hidden="true"><img src={logo} alt="" /></aside>
   </main>;
 }
 

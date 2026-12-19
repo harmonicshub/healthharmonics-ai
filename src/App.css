@@ -13,13 +13,13 @@ form{display:grid;gap:.85rem}
 .splash{min-height:100dvh;display:grid;place-items:center}
 .splash img{width:min(64vw,460px);animation:intro 1.65s ease both}
 @keyframes intro{from{transform:scale(.75);opacity:.7}to{transform:scale(1.1);opacity:1}}
-.auth-layout{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.auth-panel{width:min(100% - 2.5rem,420px);margin:auto;padding:1.5rem 0;display:grid;gap:.9rem}
+.auth-layout{min-height:100dvh;display:grid;padding:clamp(1rem,4vw,3rem);position:relative;isolation:isolate;overflow:hidden;background:#082d37}
+.auth-panel{width:min(100%,480px);margin:auto;padding:clamp(1.15rem,4vw,2rem);display:grid;gap:.9rem;background:#fafcfb;border:1px solid #d8e9e6;border-radius:20px;box-shadow:0 20px 65px #041d2a66}
 .auth-panel h1,.auth-panel p{margin-bottom:0}
+.auth-panel h1{text-align:center}
+.auth-panel [role=status]:empty{display:none}
 .auth-panel footer{display:flex;gap:1rem;font-size:.9rem}
 .mode-switch,.fields{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
-.auth-art{display:grid;place-items:center;background:radial-gradient(ellipse at center,#e0f6ef,#dbe8f7 75%);border-radius:30% 0 0 30%}
-.auth-art img{width:min(90%,470px)}
 .brand{width:170px;flex-shrink:0}.auth-panel .brand{width:215px;max-width:100%;justify-self:center}
 .brand img{width:100%;height:auto}.google-button{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;padding-inline:12px}.google-button img{width:20px;height:20px;flex:none}
 .app-shell{min-height:100dvh;display:flex;flex-direction:column}
@@ -54,7 +54,7 @@ form{display:grid;gap:.85rem}
 .check{display:flex;align-items:center;flex-direction:row}
 .chat-note{margin:0;font-size:.8rem}
 @media(max-width:1000px){.chat-layout.picker-open{grid-template-columns:minmax(0,1fr)}.picker-open .symptom{grid-row:1;border-left:0;border-bottom:1px solid var(--line)}}
-@media(max-width:640px){.auth-layout,.workspace{grid-template-columns:minmax(0,1fr)}.auth-art{display:none}.history{border-right:0;border-bottom:1px solid var(--line);max-height:145px;overflow:auto}.app-header{padding:.2rem .6rem}.app-header button{font-size:.77rem;padding:.35rem}.brand{width:126px}.chat,.symptom,.settings{padding:1rem}}
+@media(max-width:640px){.workspace{grid-template-columns:minmax(0,1fr)}.history{border-right:0;border-bottom:1px solid var(--line);max-height:145px;overflow:auto}.app-header{padding:.2rem .6rem}.app-header button{font-size:.77rem;padding:.35rem}.brand{width:126px}.chat,.symptom,.settings{padding:1rem}}
 @media(prefers-reduced-motion:reduce){.splash img{animation:none}}
 .legal-brand{display:block;width:190px;max-width:100%;background:#fff;border-radius:12px;margin-bottom:16px}
 .legal-brand img{width:100%;height:auto}
@@ -119,14 +119,16 @@ form{display:grid;gap:.85rem}
 .marvie-home-nav{padding-block:.3rem;gap:.65rem}
 .user-row{width:fit-content;max-width:100%;margin-inline-start:auto;flex-direction:row;justify-content:flex-start}
 .marvie-hero-band{position:relative;isolation:isolate;overflow:hidden;background:#082d37}
-.marvie-hero-band::before,.marvie-hero-band::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
-.marvie-hero-band::before{background:url("/marvie-hospital.webp") 53% 43% / cover no-repeat;animation:marvie-hospital-pan 14s ease-in-out infinite alternate}
+.auth-layout::before,.auth-layout::after,.marvie-hero-band::before,.marvie-hero-band::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.auth-layout::before,.marvie-hero-band::before{background:url("/marvie-hospital.webp") 53% 43% / cover no-repeat;animation:marvie-hospital-pan 14s ease-in-out infinite alternate}
+.auth-layout::after{background:linear-gradient(135deg,#06283366,#0d475235 55%,#06283380)}
 .marvie-hero-band::after{background:linear-gradient(90deg,rgba(5,38,46,.9),rgba(5,38,46,.65) 55%,rgba(5,38,46,.7))}
 .marvie-hero h1{color:#fff}
 .marvie-hero>div:first-child p{color:#e9f7f4}
 .marvie-hero .home-action{background:#6de2c6;color:#082d37}
 @keyframes marvie-hospital-pan{from{transform:scale(1.05) translateX(-1%)}to{transform:scale(1.20) translateX(3%)}}
-@media(max-width:720px){.marvie-hero-band::before{background-position:36% 43%}.marvie-hero-band::after{background:linear-gradient(180deg,rgba(5,38,46,.79),rgba(5,38,46,.72))}}
+@media(max-width:720px){.marvie-hero-band::before{background-position:36% 43%}.auth-layout::after{background:linear-gradient(135deg,#06283366,#0d475235 55%,#06283380)}
+.marvie-hero-band::after{background:linear-gradient(180deg,rgba(5,38,46,.79),rgba(5,38,46,.72))}}
 @media(prefers-reduced-motion:reduce){.marvie-hero-band::before{animation:none}}
 .model-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin:.65rem 0}
 .profile-fields{display:grid;gap:.85rem}
@@ -172,7 +174,7 @@ form{display:grid;gap:.85rem}
 .marvie-footer{background:#e6f3f1}
 @media(hover:hover){.marvie-features article:hover{transform:translateY(-4px);box-shadow:0 10px 25px #12384b20}}
 @media(max-width:720px){.marvie-questions{grid-template-columns:minmax(0,1fr)}.chat::before{background-position:37% 43%}}
-@media(prefers-reduced-motion:reduce){.chat::before{animation:none}.marvie-features article{transition:none}.marvie-features article:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.auth-layout::before,.chat::before{animation:none}.marvie-features article{transition:none}.marvie-features article:hover{transform:none}}
 
 .settings-open{height:100dvh}
 .settings-open .app-header{flex-shrink:0}
