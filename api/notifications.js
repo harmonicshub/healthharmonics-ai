@@ -1,5 +1,5 @@
 import twilio from 'twilio';
-import webPush from 'web-push';
+import { sendNotification } from 'web-push';
 import { authenticatedUser, database, json } from '../server/accounts.js';
 
 const subject = 'HealthHarmonics AI notification';
@@ -49,7 +49,7 @@ export default async function handler(req, res) {
       });
     } else {
       if (!validPush(subscription)) return json(res, 400, { error: 'This push subscription is unsupported.' });
-      await webPush.sendNotification(subscription, '', { TTL: 60, timeout: 8000, vapidDetails: {
+      await sendNotification(subscription, '', { TTL: 60, timeout: 8000, vapidDetails: {
         subject: process.env.VAPID_SUBJECT, publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY
       } });
     }
