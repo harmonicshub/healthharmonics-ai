@@ -22,7 +22,11 @@ export async function replyTo(messages, language) {
     }),
     signal: AbortSignal.timeout(18000)
   });
-  if (!response.ok) throw new Error('AI service unavailable.');
+  if (!response.ok) {
+    const error = new Error('AI service unavailable.');
+    error.status = response.status;
+    throw error;
+  }
   const result = await response.json();
   const text = result.content.filter(part => part.type === 'text').map(part => part.text).join('\n').trim();
   if (!text) throw new Error('No reply received.');
