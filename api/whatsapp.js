@@ -1,11 +1,13 @@
 import twilio from 'twilio';
 import { database } from '../server/accounts.js';
 import { languages, replyTo } from '../server/chat.js';
+import { spokenReply, transcribeVoice, voiceConfig } from '../server/whatsapp-voice.js';
 import { hashCode } from './whatsapp-link.js';
 
-function respond(res, message) {
+function respond(res, message, audioUrl) {
   const twiml = new twilio.twiml.MessagingResponse();
   if (message) twiml.message(message);
+  if (audioUrl) twiml.message().media(audioUrl);
   return res.status(200).setHeader('Content-Type', 'text/xml; charset=utf-8').end(twiml.toString());
 }
 
@@ -19,7 +21,7 @@ export default async function handler(req, res) {
     return res.status(403).end();
   }
   const phone = typeof payload.From === 'string' ? payload.From.match(/^whatsapp:(\+[1-9]\d{7,14})$/)?.[1] : null;
-  const text = typeof payload.Body === 'string' ? payload.Body.trim() : '';
+  let text = typeof payload.Body === 'string' ? payload.Body.trim() : '';
   const sid = payload.MessageSid;
   if (!phone || typeof sid !== 'string' || !/^SM[a-f0-9]{32}$/i.test(sid)) return res.status(400).end();
   try {
@@ -31,7 +33,7 @@ export default async function handler(req, res) {
     if (code) {
       const { data, error } = await db.rpc('hh_consume_link', { p_hash: hashCode(code.toLowerCase()), p_phone: phone });
       if (error) throw error;
-      return respond(res, data ? 'Your account is linked. Ask MARVIE a health question here. MARVIE can share general health information, suggest next steps, and point you toward professional care. For an emergency in Nigeria, call 112.' :
+      return respond(res, data ? 'Your account is linked. Ask MARVIE a health question here. MARVIE can share general health information, suggest next steps, and point you toward professional care. Send HELP for chat options. For an emergency in Nigeria, call 112.' :
         'This code could not be used. Open Profile and settings on the web to link your account.');
     }
     if (/^UNLINK$/i.test(text)) {
@@ -42,14 +44,52 @@ export default async function handler(req, res) {
     const linked = await db.from('hh_whatsapp').select('user_id,chat_id').eq('phone', phone).maybeSingle();
     if (linked.error) throw linked.error;
     if (!linked.data) return respond(res, 'Sign in on the HealthHarmonics AI website and use Link WhatsApp in Profile and settings.');
-    if (!text || text.length > 2500) return respond(res, 'Please send a text message under 2,500 characters.');
     const account = linked.data;
+    const preferences = await db.from('hh_whatsapp').select('voice_enabled,reply_language').eq('phone', phone).eq('user_id', account.user_id).maybeSingle();
+    if (preferences.error && preferences.error.code !== '42703') throw preferences.error;
+    const { voice_enabled: voiceEnabled = false, reply_language: replyLanguage } = preferences.data || {};
+    const hasMedia = Number(payload.NumMedia) > 0;
+    if (!hasMedia && /^HELP$/i.test(text)) {
+      return respond(res, 'Send LANGUAGE to see language options, BODY for symptom location, or VOICE for audio options.');
+    }
+    if (!hasMedia && /^LANGUAGE(?:\s+.*)?$/i.test(text)) {
+      const requested = text.slice(8).trim().toLowerCase();
+      const code = Object.keys(languages).find(key => requested === key || requested === languages[key].toLowerCase() || (key === 'pcm' && requested === 'pidgin'));
+      if (!code) return respond(res, 'Choose a reply language with LANGUAGE EN, LANGUAGE PCM, LANGUAGE IG, LANGUAGE YO, or LANGUAGE HA (English, Nigerian Pidgin, Igbo, Yoruba, Hausa).');
+      const update = await db.from('hh_whatsapp').update({ reply_language: code }).eq('phone', phone).eq('user_id', account.user_id);
+      return respond(res, update.error ? 'Language switching is temporarily unavailable.' : 'WhatsApp reply language: ' + languages[code] + '.');
+    }
+    if (!hasMedia && /^BODY$/i.test(text)) {
+      const origin = new URL(process.env.MARVIE_WEB_ORIGIN || TWILIO_WHATSAPP_WEBHOOK_URL).origin;
+      return respond(res, 'Tell me where you feel it, including left or right and front or back if you can. You can also open the 3D body picker on the web: ' + origin + '/?body=1');
+    }
+    if (!hasMedia && /^VOICE(?: (?:ON|OFF))?$/i.test(text)) {
+      if (/^VOICE$/i.test(text)) return respond(res, 'Voice notes are optional. If enabled, audio is sent to Spitch to transcribe or generate replies. Your transcript and reply may appear in your web chat history. Send VOICE ON to agree or VOICE OFF to turn audio off.');
+      const enabled = /ON$/i.test(text);
+      if (enabled && (!process.env.SPITCH_API_KEY || !process.env.CRON_SECRET)) return respond(res, 'WhatsApp voice is not available yet. You can keep chatting by text.');
+      const update = await db.from('hh_whatsapp').update({ voice_enabled: enabled }).eq('phone', phone).eq('user_id', account.user_id);
+      return respond(res, update.error ? 'Voice settings are temporarily unavailable.' : enabled ? 'Voice is on for configured languages. Send a short voice note or type a message. Send VOICE OFF any time.' : 'Voice is off. Replies will be sent as text.');
+    }
+    if (hasMedia && (!voiceEnabled || Number(payload.NumMedia) !== 1)) {
+      return respond(res, voiceEnabled ? 'Please send one short audio note at a time.' : 'Send VOICE to learn how to enable voice notes, or send a text message.');
+    }
+    if (!hasMedia && (!text || text.length > 2500)) return respond(res, 'Please send a text message under 2,500 characters.');
     const quota = await db.rpc('hh_allow_chat', { p_user: account.user_id });
     if (quota.error) throw quota.error;
     if (!quota.data) return respond(res, 'You have reached today’s chat limit.');
     const profile = await db.from('hh_profiles').select('language').eq('user_id', account.user_id).maybeSingle();
     if (profile.error) throw profile.error;
-    const language = Object.hasOwn(languages, profile.data?.language) ? profile.data.language : 'en';
+    const language = replyLanguage || (Object.hasOwn(languages, profile.data?.language) ? profile.data.language : 'en');
+    const config = voiceEnabled ? voiceConfig(language) : null;
+    const deadline = AbortSignal.timeout(11_000);
+    if (hasMedia) {
+      if (!config) return respond(res, 'Voice is unavailable for your current language. You can still type in that language or send LANGUAGE to switch.');
+      try {
+        text = await transcribeVoice(payload, config, deadline);
+      } catch {
+        return respond(res, 'I could not transcribe that note. Try a short, clear recording or type your message. In an emergency in Nigeria, call 112.');
+      }
+    }
     let history = [];
     if (account.chat_id) {
       const current = await db.from('hh_chats').select('messages').eq('id', account.chat_id).eq('user_id', account.user_id).maybeSingle();
@@ -58,12 +98,22 @@ export default async function handler(req, res) {
         ['user', 'assistant'].includes(item.role) && typeof item.content === 'string')
         .slice(-10).map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
     }
-    const { reply: answer } = await replyTo([...history, { role: 'user', content: text }], language);
+    const question = hasMedia ? 'Voice transcript (may contain errors): ' + text : text;
+    const { reply: answer, urgency } = await replyTo([...history, { role: 'user', content: question }], language, { signal: deadline });
+    const visibleReply = hasMedia ? answer + '\n\nI heard: ' + text + '\nIf I misheard a detail, please correct it.' : answer;
     const saved = await db.rpc('hh_save_whatsapp_exchange', {
       p_phone: phone, p_user: account.user_id, p_question: text, p_answer: answer
     });
-    if (saved.error || !saved.data) return respond(res, answer + '\n\nThis reply could not be saved to your web history.');
-    return respond(res, answer);
+    if (saved.error || !saved.data) return respond(res, visibleReply + '\n\nThis reply could not be saved to your web history.');
+    let audioUrl;
+    if (config && urgency !== 'emergency') {
+      try {
+        audioUrl = await spokenReply(db, answer, config, deadline);
+      } catch {
+        // The text guidance remains available if speech generation fails.
+      }
+    }
+    return respond(res, visibleReply, audioUrl);
   } catch {
     return respond(res, 'MARVIE is temporarily unavailable. For an emergency in Nigeria, call 112.');
   }

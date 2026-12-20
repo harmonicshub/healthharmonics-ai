@@ -16,7 +16,7 @@ Use [URGENT] when prompt in-person assessment is warranted without a clear indic
 Use [GENERAL] for other questions. This label must not be treated as proof that someone is safe.
 After the tag, write the complete reply in the selected language. When unsure in a potentially serious situation, recommend in-person assessment.`;
 
-export async function replyTo(messages, language) {
+export async function replyTo(messages, language, { signal = AbortSignal.timeout(18000) } = {}) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error('AI chat is not configured.');
   const response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -28,7 +28,7 @@ export async function replyTo(messages, language) {
       system: guidance + '\nRespond in ' + languages[language] + '.',
       messages
     }),
-    signal: AbortSignal.timeout(18000)
+    signal
   });
   if (!response.ok) {
     const error = new Error('AI service unavailable.');

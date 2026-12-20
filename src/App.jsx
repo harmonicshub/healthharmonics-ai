@@ -105,6 +105,7 @@ function SignIn({ onPreview }) {
       else sessionStorage.removeItem('hh_google_signup_language');
       if (abaPilot && mode === 'signup') sessionStorage.setItem(abaPilotSignupKey, String(Date.now()));
       else sessionStorage.removeItem(abaPilotSignupKey);
+      if (new URLSearchParams(location.search).get('body') === '1') sessionStorage.setItem('hh_open_body', '1');
       const { error } = await auth.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
       if (error) throw error;
     } catch (error) {
@@ -260,7 +261,8 @@ function Workspace({ session, onLogout }) {
   const [chatLanguage, setChatLanguage] = useState('');
   const [voiceSession, setVoiceSession] = useState(0);
   const [symptom, setSymptom] = useState(null);
-  const [picker, setPicker] = useState(false);
+  const [picker, setPicker] = useState(() => new URLSearchParams(location.search).get('body') === '1' || sessionStorage.getItem('hh_open_body') === '1');
+  useEffect(() => { sessionStorage.removeItem('hh_open_body'); }, []);
   const [modelType, setModelType] = useState('');
   const [settings, setSettings] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
