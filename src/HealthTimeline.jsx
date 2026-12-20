@@ -5,7 +5,7 @@ const categories = ['Symptom', 'Medication', 'Allergy', 'Medical history', 'Foll
 const emptyEntry = { category: 'Symptom', occurred_on: '', note: '' };
 const fields = 'id,category,occurred_on,note';
 
-export default function HealthTimeline({ userId }) {
+export default function HealthTimeline({ userId, onFollowUp }) {
   const [entries, setEntries] = useState([]);
   const [draft, setDraft] = useState(emptyEntry);
   const [editing, setEditing] = useState(null);
@@ -86,6 +86,7 @@ export default function HealthTimeline({ userId }) {
       </form>
       {entries.length > 0 && <>
         <p className="muted">Showing up to 100 recent entries. Select the notes you want to include before downloading.</p>
+        <p className="muted">Draft a follow-up to review a note in chat. MARVIE receives it only if you send the draft.</p>
         <ul className="health-entries">{entries.map(({ id, category, occurred_on, note }) => <li key={id}>
           <label className="check"><input type="checkbox" checked={selected.includes(id)} onChange={event => {
             const include = event.target.checked;
@@ -94,6 +95,7 @@ export default function HealthTimeline({ userId }) {
           <p>{note}</p>
           <button type="button" disabled={busy} onClick={() => { setEditing(id); setDraft({ category, occurred_on, note }); }}>Edit</button>
           <button type="button" disabled={busy} onClick={() => remove(id)}>Delete</button>
+          <button type="button" disabled={busy} onClick={() => onFollowUp(occurred_on + ' | ' + category + '\n' + note)}>Draft follow-up</button>
         </li>)}</ul>
         <button type="button" disabled={busy || !entries.some(entry => selected.includes(entry.id))} onClick={download}>Download selected notes</button>
       </>}

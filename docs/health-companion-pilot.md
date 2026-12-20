@@ -13,6 +13,14 @@
   separate from chat history and are not included in MARVIE prompts.
   Validate isolation with two test accounts before using real records.
 
+## Calendar reminders and follow-up
+
+Users can download generic calendar reminders for medication, wellbeing
+check-ins, appointments and follow-ups. Calendar providers handle alerts
+after import. Verify recurring and one-time imports on target devices.
+Users can also review a draft follow-up from a selected timeline entry
+before deciding to send it to MARVIE.
+
 ## Emergency coordination
 
 Use the existing Aba emergency escalation pilot checklist to arrange

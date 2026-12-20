@@ -1,7 +1,26 @@
+import { useState } from 'react';
+
 function NearbyCareLink({ emergency = false }) {
-  const search = emergency ? 'hospital emergency department near me' : 'hospital or urgent care clinic near me';
-  const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(search);
-  return <a href={url} target="_blank" rel="noopener noreferrer">Find nearby {emergency ? 'emergency care' : 'hospitals or clinics'}</a>;
+  const [town, setTown] = useState('');
+  const search = emergency ? 'hospital emergency department' : 'hospital or urgent care clinic';
+  const maps = query => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
+
+  function searchTown(event) {
+    event.preventDefault();
+    if (town.trim()) window.open(maps(search + ' in ' + town.trim()), '_blank', 'noopener,noreferrer');
+  }
+
+  return <div className="care-discovery">
+    <a href={maps(search + ' near me')} target="_blank" rel="noopener noreferrer">Find nearby {emergency ? 'emergency care' : 'hospitals or clinics'}</a>
+    <details>
+      <summary>Search by town or area</summary>
+      <form className="care-search-form" onSubmit={searchTown}>
+        <label>Town or area<input value={town} maxLength={90} required onChange={event => setTown(event.target.value)} /></label>
+        <button type="submit" disabled={!town.trim()}>Open Maps</button>
+      </form>
+      <p>Your search goes to Google Maps. Call the facility to confirm current hours and availability.</p>
+    </details>
+  </div>;
 }
 
 function ContactHelp() {

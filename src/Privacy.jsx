@@ -95,8 +95,8 @@ export default function Privacy() {
               </tr>
             </tbody>
           </table>
-          <p>If you choose to use the health timeline, we store the dates, categories and notes you enter, such as symptoms, medications, allergies, medical history and follow-ups. The timeline is separate from chat history and its contents are not automatically sent to the AI.</p>
-          <p>We collect your account email, optional display name, profile picture, date of birth and gender, and notification preferences. Date of birth is used to calculate your age, and gender can set the default body model. These saved details are not automatically included in AI requests. We do not request a government ID, financial information, or device location. If you open a nearby-care link, Google Maps handles any location permissions or location information you choose to provide there. The trusted-contact shortcut opens a generic WhatsApp draft and does not attach your location, symptoms or chat history.</p>
+          <p>If you choose to use the health timeline, we store the dates, categories and notes you enter, such as symptoms, medications, allergies, medical history and follow-ups. The timeline is separate from chat history and its contents are not automatically sent to the AI. If you draft a follow-up from a note, you can review or edit it before sending it to MARVIE.</p>
+          <p>We collect your account email, optional display name, profile picture, date of birth and gender, and notification preferences. Date of birth is used to calculate your age, and gender can set the default body model. These saved details are not automatically included in AI requests. We do not request a government ID, financial information, or device location. If you open a nearby-care link, Google Maps handles any location permissions or location information you choose to provide there. If you search by town or area, that query goes to Google Maps. The trusted-contact shortcut opens a generic WhatsApp draft and does not attach your location, symptoms or chat history.</p>
         </div>
 
         <div className="legal-section">
@@ -200,6 +200,7 @@ export default function Privacy() {
             <li><strong>Right to correction:</strong> If you believe we hold inaccurate data about you, you can request correction</li>
           </ul>
           <p>In Settings, you can edit or delete individual timeline entries and download only the entries you select. Send <strong>VOICE OFF</strong> in WhatsApp to stop future voice processing for your linked account. This does not delete earlier chats, audio already delivered, or copies held by WhatsApp, Twilio or a recipient.</p>
+          <p>Calendar reminders are created on your device. MARVIE does not store the schedule. Once you import a file, your chosen calendar app handles the event and any alerts under its own settings.</p>
           <p>To exercise any of these rights, contact us at admin@harmonicshub.com.ng.</p>
         </div>
 

@@ -4,6 +4,7 @@ import { api, auth, languages, preview } from './client.js';
 import { installMethod, installWebApp, subscribeToInstall } from './install.js';
 import PrivacySettings from './PrivacySettings.jsx';
 import AccountDetails from './AccountDetails.jsx';
+import CareCalendar from './CareCalendar.jsx';
 import HealthTimeline from './HealthTimeline.jsx';
 import CareActions from './CareActions.jsx';
 import VoiceControls from './VoiceControls.jsx';
@@ -153,7 +154,7 @@ function base64Key(value) {
   return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')), character => character.charCodeAt(0));
 }
 
-function Settings({ profile, session, onSave, onClearHistory, avatarName, picture, avatarChoice, onSaveAvatar, accountDetails, onSaveAccountDetails }) {
+function Settings({ profile, session, onSave, onClearHistory, onFollowUp, avatarName, picture, avatarChoice, onSaveAvatar, accountDetails, onSaveAccountDetails }) {
   const [draft, setDraft] = useState(profile);
   const [notice, setNotice] = useState('');
   const [link, setLink] = useState('');
@@ -244,7 +245,8 @@ function Settings({ profile, session, onSave, onClearHistory, avatarName, pictur
     </span>{linkStatus !== 'linked' && <button disabled={isPreview || linkStatus === 'checking'} onClick={connect}>Link WhatsApp</button>}</div>
     {link && <a href={link} target="_blank" rel="noopener noreferrer">Open WhatsApp and send the one-time code</a>}
     <p role="status">{notice}</p>
-    {!isPreview && <HealthTimeline key={session.user.id} userId={session.user.id} />}
+    <CareCalendar />
+    {!isPreview && <HealthTimeline key={session.user.id} userId={session.user.id} onFollowUp={onFollowUp} />}
     <PrivacySettings enabled={!isPreview} onClearHistory={onClearHistory} />
   </section>;
 }
@@ -453,6 +455,10 @@ function Workspace({ session, onLogout }) {
         </button>
       </aside>
       {settings ? <Settings profile={profile} session={session} onSave={saveProfile} onClearHistory={clearHistory}
+        onFollowUp={note => {
+          openChat(null);
+          setDraft('I’d like to follow up on this personal health note:\n' + note);
+        }}
         avatarName={avatarName} picture={picture} avatarChoice={avatarChoice} onSaveAvatar={saveAvatar}
         accountDetails={accountDetails} onSaveAccountDetails={saveAccountDetails} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
         <section className="chat">

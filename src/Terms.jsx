@@ -62,6 +62,7 @@ export default function Terms() {
             <li>Suggestions to seek professional or emergency care when reported symptoms may warrant it</li>
             <li>Health guidance in multiple languages including English, Nigerian Pidgin, Igbo, Hausa, and Yoruba</li>
             <li>Optional web dictation and WhatsApp voice features, where your browser, device or language is supported</li>
+            <li>Downloadable calendar reminders for medication, wellbeing check-ins, appointments and follow-ups. Your calendar app controls the alerts. Downloading a reminder does not book an appointment or change a prescription.</li>
             <li>A voluntary web health timeline with a download of the notes you select for a care visit</li>
           </ul>
         </div>
