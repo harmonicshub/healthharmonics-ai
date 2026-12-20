@@ -5,6 +5,7 @@ import { installMethod, installWebApp, subscribeToInstall } from './install.js';
 import PrivacySettings from './PrivacySettings.jsx';
 import AccountDetails from './AccountDetails.jsx';
 import CareActions from './CareActions.jsx';
+import VoiceControls from './VoiceControls.jsx';
 import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
 import './App.css';
 
@@ -256,6 +257,8 @@ function Workspace({ session, onLogout }) {
   const [id, setId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
+  const [chatLanguage, setChatLanguage] = useState('');
+  const [voiceSession, setVoiceSession] = useState(0);
   const [symptom, setSymptom] = useState(null);
   const [picker, setPicker] = useState(false);
   const [modelType, setModelType] = useState('');
@@ -323,6 +326,8 @@ function Workspace({ session, onLogout }) {
   }, [accountId, isPreview, signupLanguage]);
   useEffect(() => { tail.current?.scrollIntoView({ block: 'nearest' }); }, [messages, busy]);
   function openChat(chat) {
+    setVoiceSession(previous => previous + 1);
+    setChatLanguage(chat?.messages?.findLast(message => message.role === 'assistant')?.language || '');
     setSettings(false); setPicker(false); setId(chat?.id ?? null);
     setMessages(chat?.messages ?? []); setDraft(''); setSymptom(null); setNotice('');
   }
@@ -341,13 +346,14 @@ function Workspace({ session, onLogout }) {
       draft.trim(),
       symptom && `Selected body region: ${symptom.location}${symptom.surface ? ' (' + symptom.surface.toLowerCase() + ')' : ''}. Duration: ${symptom.duration} ${symptom.unit}. Pain intensity: ${symptom.intensity}/10.${symptom.notes ? ' Notes: ' + symptom.notes : ''}`
     ].filter(Boolean).join('\n\n');
+    const language = chatLanguage || profile.language;
     const next = [...messages, { role: 'user', content }];
     setMessages(next);
     try {
       const result = isPreview
         ? { reply: 'That sounds uncomfortable. Can you tell me when you first noticed it? (Local preview response.)' }
-        : await api('chat', { language: profile.language, messages: next.slice(-11) }, session);
-      const complete = [...next, { role: 'assistant', content: result.reply, urgency: result.urgency ?? null }];
+        : await api('chat', { language, messages: next.slice(-11) }, session);
+      const complete = [...next, { role: 'assistant', content: result.reply, urgency: result.urgency ?? null, language: isPreview ? 'en' : language }];
       setMessages(complete); setDraft(''); setSymptom(null);
       const chat = { id: id || crypto.randomUUID(), title: complete[0].content.slice(0, 66), messages: complete.slice(-100), updated_at: new Date().toISOString() };
       if (!isPreview) {
@@ -459,6 +465,9 @@ function Workspace({ session, onLogout }) {
           <p role="status">{notice}</p>
           <button className="symptom-trigger" disabled={busy || !ready} onClick={() => setPicker(!picker)}>{picker ? 'Close symptom details' : 'Mark a symptom'}</button>
           {symptom && <div className="setting-row"><span>{symptom.location} · {symptom.duration} {symptom.unit} · {symptom.intensity}/10</span><button disabled={busy} onClick={() => setSymptom(null)}>Remove</button></div>}
+          <VoiceControls key={voiceSession} language={chatLanguage || profile.language} onLanguage={setChatLanguage}
+            onTranscript={transcript => setDraft(previous => [previous.trim(), transcript].filter(Boolean).join(' ').slice(0, 2500))}
+            reply={lastReply} disabled={busy || !ready} />
           <form className="composer" onSubmit={send}>
             <textarea aria-label="Message MARVIE" placeholder="Ask a health question or describe what you’re feeling…" maxLength={2500} rows={2} value={draft} disabled={busy || !ready} onKeyDown={event => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing ||
