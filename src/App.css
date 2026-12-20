@@ -228,3 +228,8 @@ form{display:grid;gap:.85rem}
 .voice-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
 .voice-controls .muted{color:#e2f3ef;margin:0}
 .voice-controls [role=status]:empty{display:none}
+
+.health-entries{list-style:none;padding:0;margin:.75rem 0}
+.health-entries li{padding:.65rem 0;border-top:1px solid var(--line)}
+.health-entries p{white-space:pre-wrap;overflow-wrap:anywhere}
+.health-entries button{margin:.35rem .4rem 0 0}

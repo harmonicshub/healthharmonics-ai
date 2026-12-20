@@ -24,6 +24,9 @@ export default async function handler(req, res) {
   let text = typeof payload.Body === 'string' ? payload.Body.trim() : '';
   const sid = payload.MessageSid;
   if (!phone || typeof sid !== 'string' || !/^SM[a-f0-9]{32}$/i.test(sid)) return res.status(400).end();
+  if (!Number(payload.NumMedia) && /^(?:SOS|EMERGENCY)$/i.test(text)) {
+    return respond(res, 'If this is an emergency in Nigeria, call 112 now using your phone. Elsewhere, call your local emergency number. Do not wait for a chat reply. No emergency call or alert has been sent.');
+  }
   try {
     const db = database();
     const incoming = await db.from('hh_whatsapp_events').insert({ message_sid: sid });
@@ -50,7 +53,7 @@ export default async function handler(req, res) {
     const { voice_enabled: voiceEnabled = false, reply_language: replyLanguage } = preferences.data || {};
     const hasMedia = Number(payload.NumMedia) > 0;
     if (!hasMedia && /^HELP$/i.test(text)) {
-      return respond(res, 'Send LANGUAGE to see language options, BODY for symptom location, or VOICE for audio options.');
+      return respond(res, 'Send LANGUAGE for language options, BODY for symptom location, VOICE for audio options, or SOS for emergency information.');
     }
     if (!hasMedia && /^LANGUAGE(?:\s+.*)?$/i.test(text)) {
       const requested = text.slice(8).trim().toLowerCase();

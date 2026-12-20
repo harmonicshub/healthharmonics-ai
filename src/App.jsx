@@ -4,6 +4,7 @@ import { api, auth, languages, preview } from './client.js';
 import { installMethod, installWebApp, subscribeToInstall } from './install.js';
 import PrivacySettings from './PrivacySettings.jsx';
 import AccountDetails from './AccountDetails.jsx';
+import HealthTimeline from './HealthTimeline.jsx';
 import CareActions from './CareActions.jsx';
 import VoiceControls from './VoiceControls.jsx';
 import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
@@ -243,6 +244,7 @@ function Settings({ profile, session, onSave, onClearHistory, avatarName, pictur
     </span>{linkStatus !== 'linked' && <button disabled={isPreview || linkStatus === 'checking'} onClick={connect}>Link WhatsApp</button>}</div>
     {link && <a href={link} target="_blank" rel="noopener noreferrer">Open WhatsApp and send the one-time code</a>}
     <p role="status">{notice}</p>
+    {!isPreview && <HealthTimeline key={session.user.id} userId={session.user.id} />}
     <PrivacySettings enabled={!isPreview} onClearHistory={onClearHistory} />
   </section>;
 }
