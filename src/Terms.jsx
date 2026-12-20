@@ -35,7 +35,7 @@ export default function Terms() {
             Terms of Service
           </h1>
           <p style={{ color: "#a7f3d0", fontSize: 13 }}>
-            Last updated: July 1, 2026 &nbsp;·&nbsp; Effective immediately
+            Last updated: December 20, 2026
           </p>
         </div>
       </div>
@@ -61,7 +61,8 @@ export default function Terms() {
             <li>Guidance on which details about a symptom to share with a qualified healthcare professional</li>
             <li>Suggestions to seek professional or emergency care when reported symptoms may warrant it</li>
             <li>Health guidance in multiple languages including English, Nigerian Pidgin, Igbo, Hausa, and Yoruba</li>
-            <li>General wellness information</li>
+            <li>Optional web dictation and WhatsApp voice features, where your browser, device or language is supported</li>
+            <li>A voluntary web health timeline with a download of the notes you select for a care visit</li>
           </ul>
         </div>
 
@@ -73,6 +74,7 @@ export default function Terms() {
           <p>The information provided by HealthHarmonics AI is for general informational and educational purposes only. It is not intended to be a substitute for professional medical advice, diagnosis, or treatment from a licensed healthcare provider.</p>
           <p>You should always seek the advice of your physician, nurse, community health worker, or other qualified health provider with any questions you may have regarding a medical condition. Never disregard professional medical advice or delay in seeking it because of something you have read or received from HealthHarmonics AI.</p>
           <p>If you think you may have a medical emergency, call your local emergency number (112 in Nigeria) or go to the nearest hospital emergency department immediately.</p>
+          <p>Calling links open your phone’s dialler. Facility searches show third-party listings. Contact a facility directly to check current hours, services and availability. A trusted-contact shortcut opens a draft for you to review and send. MARVIE does not dispatch emergency services, notify a hospital automatically, or confirm that help is on the way.</p>
           <p>HealthHarmonics AI, its founders, developers, and partners are not liable for any health outcomes, injuries, or damages resulting from reliance on information provided by the Service.</p>
         </div>
 
@@ -81,7 +83,8 @@ export default function Terms() {
           <p>You acknowledge and understand that:</p>
           <ul>
             <li>HealthHarmonics AI uses artificial intelligence which may produce inaccurate, incomplete, or outdated information</li>
-            <li>The AI cannot physically examine you, review your medical history, or access your medical records</li>
+            <li>MARVIE cannot physically examine you or independently access clinical records. A timeline export contains your self-reported notes and is separate from the chat.</li>
+            <li>Speech recognition can mishear local expressions, symptom names, durations and numbers. Review and correct the transcript before relying on guidance.</li>
             <li>AI-generated responses are not a replacement for an in-person clinical consultation</li>
             <li>The Service is designed to complement, not replace, access to healthcare professionals</li>
             <li>Information provided may not account for individual medical histories, allergies, or existing conditions</li>
@@ -112,6 +115,8 @@ export default function Terms() {
           <p>HealthHarmonics AI uses third-party services to operate, including:</p>
           <ul>
             <li><strong>Anthropic (Claude AI):</strong> Powers the AI responses. Subject to Anthropic's usage policies.</li>
+            <li><strong>Spitch:</strong> Processes voice notes and generates spoken replies when WhatsApp voice is enabled.</li>
+            <li><strong>Google Maps:</strong> Provides external facility search. Check availability directly with the facility.</li>
             <li><strong>Twilio:</strong> Powers the WhatsApp messaging channel. Subject to Twilio's terms of service.</li>
             <li><strong>Meta/WhatsApp:</strong> The WhatsApp platform. Subject to WhatsApp's terms of service.</li>
           </ul>

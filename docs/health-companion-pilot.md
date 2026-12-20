@@ -39,3 +39,10 @@ activating partner messages.
 - Before charging sponsors, choose the billing provider, define enrolment
   and cancellation, and test consent withdrawal and sponsor cancellation
   without deleting the recipient's health data.
+
+## Release review
+
+When adding a data field, processor, retention rule, sharing option or paid
+plan, verify the implementation and update the Privacy Policy and Terms in
+the same release. Check that user-facing wording distinguishes preview
+capabilities from features that still need approval or configuration.
