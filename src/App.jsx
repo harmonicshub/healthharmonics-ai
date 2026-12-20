@@ -113,27 +113,30 @@ function SignIn({ onPreview }) {
     }
   }
   return <main className="auth-layout">
-    <section className="auth-panel"><Brand /><h1>Say Hello To MARVIE</h1>
-      <p className="muted">Ask a health question in your preferred language and get help deciding what to do next.</p>
-      {abaPilot && <p className="muted">Aba pilot registration</p>}
-      <div className="mode-switch">
-        <button type="button" aria-pressed={mode === 'signup'} onClick={() => setMode('signup')}>Create account</button>
-        <button type="button" aria-pressed={mode === 'login'} onClick={() => setMode('login')}>Log in</button>
-      </div>
-      <form onSubmit={signIn}>
-        <label>Email address<input type="email" autoComplete="email" value={email} required onChange={event => setEmail(event.target.value)} /></label>
-        <label>Password<input type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={8} value={password} required onChange={event => setPassword(event.target.value)} /></label>
-        {mode === 'signup' && <label>Preferred language<select value={language} onChange={event => setLanguage(event.target.value)}>
-          {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-        </select></label>}
-        <button className="primary" disabled={!auth || busy}>{mode === 'signup' ? 'Create account' : 'Log in'}</button>
-      </form>
-      <button type="button" disabled={!auth || busy} onClick={google} className="google-button"><img src="/google-g.png" alt="" width="20" height="20" />Continue with Google</button>
-      {preview && <button type="button" onClick={onPreview}>Open local UI preview</button>}
-      {!auth && <p className="muted">Account sign-in is unavailable until the authentication service is connected.</p>}
-      <p role="status">{notice}</p>
-      <footer><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms</Link></footer>
-    </section>
+    <div className="auth-form-side">
+      <section className="auth-panel"><Brand /><h1>Say Hello To MARVIE</h1>
+        <p className="muted">Ask a health question in your preferred language and get help deciding what to do next.</p>
+        {abaPilot && <p className="muted">Aba pilot registration</p>}
+        <div className="mode-switch">
+          <button type="button" aria-pressed={mode === 'signup'} onClick={() => setMode('signup')}>Create account</button>
+          <button type="button" aria-pressed={mode === 'login'} onClick={() => setMode('login')}>Log in</button>
+        </div>
+        <form onSubmit={signIn}>
+          <label>Email address<input type="email" autoComplete="email" value={email} required onChange={event => setEmail(event.target.value)} /></label>
+          <label>Password<input type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={8} value={password} required onChange={event => setPassword(event.target.value)} /></label>
+          {mode === 'signup' && <label>Preferred language<select value={language} onChange={event => setLanguage(event.target.value)}>
+            {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+          </select></label>}
+          <button className="primary" disabled={!auth || busy}>{mode === 'signup' ? 'Create account' : 'Log in'}</button>
+        </form>
+        <button type="button" disabled={!auth || busy} onClick={google} className="google-button"><img src="/google-g.png" alt="" width="20" height="20" />Continue with Google</button>
+        {preview && <button type="button" onClick={onPreview}>Open local UI preview</button>}
+        {!auth && <p className="muted">Account sign-in is unavailable until the authentication service is connected.</p>}
+        <p role="status">{notice}</p>
+        <footer><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms</Link></footer>
+      </section>
+    </div>
+    <aside className="auth-art" aria-hidden="true"><img src={logo} alt="" /></aside>
   </main>;
 }
 

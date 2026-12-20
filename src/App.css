@@ -13,8 +13,15 @@ form{display:grid;gap:.85rem}
 .splash{min-height:100dvh;display:grid;place-items:center}
 .splash img{width:min(64vw,460px);animation:intro 1.65s ease both}
 @keyframes intro{from{transform:scale(.75);opacity:.7}to{transform:scale(1.1);opacity:1}}
-.auth-layout{min-height:100dvh;display:grid;padding:clamp(1rem,4vw,3rem);position:relative;isolation:isolate;overflow:hidden;background:#082d37}
+.auth-layout{min-height:100dvh;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#082d37}
+.auth-form-side{display:grid;min-width:0;padding:clamp(1rem,4vw,3rem);position:relative;isolation:isolate;overflow:hidden;background:#082d37}
 .auth-panel{width:min(100%,480px);margin:auto;padding:clamp(1.15rem,4vw,2rem);display:grid;gap:.9rem;background:#fafcfb;border:1px solid #d8e9e6;border-radius:20px;box-shadow:0 20px 65px #041d2a66}
+.auth-art{display:grid;place-items:center;min-width:0;padding:clamp(1rem,4vw,3rem);border-radius:30% 0 0 30%;background:radial-gradient(ellipse at center,#e3f6f3,#b8d7f7 85%)}
+.auth-art img{width:min(100%,470px);height:auto}
+@media(max-width:720px){
+  .auth-layout{grid-template-columns:minmax(0,1fr)}
+  .auth-art{display:none}
+}
 .auth-panel h1,.auth-panel p{margin-bottom:0}
 .auth-panel h1{text-align:center}
 .auth-panel [role=status]:empty{display:none}
@@ -128,15 +135,15 @@ form{display:grid;gap:.85rem}
 .marvie-home-nav{padding-block:.3rem;gap:.65rem}
 .user-row{width:fit-content;max-width:100%;margin-inline-start:auto;flex-direction:row;justify-content:flex-start}
 .marvie-hero-band{position:relative;isolation:isolate;overflow:hidden;background:#082d37}
-.auth-layout::before,.auth-layout::after,.marvie-hero-band::before,.marvie-hero-band::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
-.auth-layout::before,.marvie-hero-band::before{background:url("/marvie-hospital.webp") 53% 43% / cover no-repeat;animation:marvie-hospital-pan 14s ease-in-out infinite alternate}
-.auth-layout::after{background:linear-gradient(135deg,#06283366,#0d475235 55%,#06283380)}
+.auth-form-side::before,.auth-form-side::after,.marvie-hero-band::before,.marvie-hero-band::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.auth-form-side::before,.marvie-hero-band::before{background:url("/marvie-hospital.webp") 53% 43% / cover no-repeat;animation:marvie-hospital-pan 14s ease-in-out infinite alternate}
+.auth-form-side::after{background:linear-gradient(135deg,#06283366,#0d475235 55%,#06283380)}
 .marvie-hero-band::after{background:linear-gradient(90deg,rgba(5,38,46,.9),rgba(5,38,46,.65) 55%,rgba(5,38,46,.7))}
 .marvie-hero h1{color:#fff}
 .marvie-hero>div:first-child p{color:#e9f7f4}
 .marvie-hero .home-action{background:#6de2c6;color:#082d37}
 @keyframes marvie-hospital-pan{from{transform:scale(1.05) translateX(-1%)}to{transform:scale(1.20) translateX(3%)}}
-@media(max-width:720px){.marvie-hero-band::before{background-position:36% 43%}.auth-layout::after{background:linear-gradient(135deg,#06283366,#0d475235 55%,#06283380)}
+@media(max-width:720px){.marvie-hero-band::before{background-position:36% 43%}
 .marvie-hero-band::after{background:linear-gradient(180deg,rgba(5,38,46,.79),rgba(5,38,46,.72))}}
 @media(prefers-reduced-motion:reduce){.marvie-hero-band::before{animation:none}}
 .model-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin:.65rem 0}
@@ -183,7 +190,7 @@ form{display:grid;gap:.85rem}
 .marvie-footer{background:#e6f3f1}
 @media(hover:hover){.marvie-features article:hover{transform:translateY(-4px);box-shadow:0 10px 25px #12384b20}}
 @media(max-width:720px){.marvie-questions{grid-template-columns:minmax(0,1fr)}.chat::before{background-position:37% 43%}}
-@media(prefers-reduced-motion:reduce){.auth-layout::before,.chat::before{animation:none}.marvie-features article{transition:none}.marvie-features article:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.auth-form-side::before,.chat::before{animation:none}.marvie-features article{transition:none}.marvie-features article:hover{transform:none}}
 
 .settings-open{height:100dvh}
 .settings-open .app-header{flex-shrink:0}
