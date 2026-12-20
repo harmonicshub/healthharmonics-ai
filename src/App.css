@@ -14,8 +14,8 @@ form{display:grid;gap:.85rem}
 .splash img{width:min(64vw,460px);animation:intro 1.65s ease both}
 @keyframes intro{from{transform:scale(.75);opacity:.7}to{transform:scale(1.1);opacity:1}}
 .auth-layout{min-height:100dvh;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#082d37}
-.auth-form-side{display:grid;min-width:0;padding:clamp(1rem,4vw,3rem);position:relative;isolation:isolate;overflow:hidden;background:#082d37}
-.auth-panel{width:min(100%,480px);margin:auto;padding:clamp(1.15rem,4vw,2rem);display:grid;gap:.9rem;background:#fafcfb;border:1px solid #d8e9e6;border-radius:20px;box-shadow:0 20px 65px #041d2a66}
+.auth-form-side{display:grid;min-width:0;padding:clamp(.5rem,2dvh,1.25rem) clamp(.65rem,3vw,2rem);position:relative;isolation:isolate;overflow:hidden;background:#082d37}
+.auth-panel{width:min(100%,480px);margin:auto;padding:clamp(.75rem,2.4dvh,1.5rem) clamp(.85rem,3vw,1.75rem);display:grid;gap:clamp(.4rem,1dvh,.75rem);background:#fafcfb;border:1px solid #d8e9e6;border-radius:20px;box-shadow:0 20px 65px #041d2a66}
 .auth-art{display:grid;place-items:center;min-width:0;padding:clamp(1rem,4vw,3rem);border-radius:30% 0 0 30%;background:radial-gradient(ellipse at center,#e3f6f3,#b8d7f7 85%)}
 .auth-art img{width:min(100%,470px);height:auto}
 @media(max-width:720px){
@@ -23,11 +23,19 @@ form{display:grid;gap:.85rem}
   .auth-art{display:none}
 }
 .auth-panel h1,.auth-panel p{margin-bottom:0}
-.auth-panel h1{text-align:center}
+.auth-panel h1{font-size:clamp(1.45rem,4dvh,2.25rem);text-align:center}
+.auth-panel>.muted{text-align:center}
+.auth-panel form{gap:clamp(.4rem,1dvh,.7rem)}
+.auth-panel form label{gap:.2rem}
+.auth-panel form input,.auth-panel form select{min-height:42px;padding-block:.4rem}
+@media(max-height:680px) and (min-width:721px){
+  .auth-panel form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .auth-panel form label:last-of-type:nth-of-type(3),.auth-panel form .primary{grid-column:1 / -1}
+}
 .auth-panel [role=status]:empty{display:none}
 .auth-panel footer{display:flex;gap:1rem;font-size:.9rem}
 .mode-switch,.fields{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
-.brand{width:170px;flex-shrink:0}.auth-panel .brand{width:215px;max-width:100%;justify-self:center}
+.brand{width:170px;flex-shrink:0}.auth-panel .brand{width:clamp(104px,19dvh,165px);max-width:100%;justify-self:center}
 .brand img{width:100%;height:auto}.google-button{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;padding-inline:12px}.google-button img{width:20px;height:20px;flex:none}
 .app-shell{min-height:100dvh;display:flex;flex-direction:column}
 .app-header{display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:white;border-bottom:1px solid var(--line);padding:.15rem 1.15rem}
