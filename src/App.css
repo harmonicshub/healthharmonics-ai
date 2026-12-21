@@ -246,3 +246,36 @@ form{display:grid;gap:.85rem}
 .recording-meter{display:flex;align-items:center;gap:.6rem;min-height:36px;color:#075f55}
 .recording-meter [role=timer]{font-variant-numeric:tabular-nums;font-weight:700}
 .recording-meter canvas{width:min(100%,320px);min-width:0;height:34px;border-radius:8px;background:#e6f6f2}
+
+@media(max-width:720px){
+  .composer{
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto 54px;
+    align-items:center;gap:0;padding:0;border:0;border-radius:0;background:none
+  }
+  .composer:focus-within{box-shadow:none}
+  .composer:before{
+    content:"";grid-area:1 / 1 / 2 / 4;align-self:stretch;min-height:50px;
+    border:1px solid #d3e4e2;border-radius:24px;background:#fff
+  }
+  .composer:has(textarea:focus):before{border-color:#57bbad;box-shadow:0 0 0 2px #57bbad55}
+  .composer textarea{
+    grid-area:1 / 1;z-index:1;min-width:0;min-height:48px;max-height:114px;
+    padding:.8rem 0 .7rem .9rem;background:transparent;border-radius:24px;
+    font-size:1rem;field-sizing:content
+  }
+  .composer .note-buttons{display:contents}
+  .composer .composer-attach,.composer .note-mode{
+    grid-row:1;z-index:1;background:transparent;color:#416965
+  }
+  .composer .composer-attach{grid-column:2;margin-inline-end:.2rem}
+  .composer .note-mode{grid-column:3;margin-inline-end:.25rem}
+  .composer .note-record,.composer .composer-send{
+    grid-area:1 / 4;justify-self:end;width:46px;height:46px;min-height:46px
+  }
+  .composer.has-message:not([data-recording=true]) .note-mode,
+  .composer.has-message:not([data-recording=true]) .note-record{display:none}
+  .composer .note-preview{
+    grid-column:1 / -1;order:0;margin-top:.5rem;border:1px solid #d3e4e2;
+    border-radius:12px;background:#fff;overflow-wrap:anywhere
+  }
+}

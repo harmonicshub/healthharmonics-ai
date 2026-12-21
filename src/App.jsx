@@ -519,8 +519,8 @@ function Workspace({ session, onLogout }) {
           <p role="status">{notice}</p>
           <button className="symptom-trigger" disabled={busy || !ready} onClick={() => setPicker(!picker)}>{picker ? 'Close symptom details' : 'Mark a symptom'}</button>
           {symptom && <div className="setting-row"><span>{symptom.location} · {symptom.duration} {symptom.unit} · {symptom.intensity}/10</span><button disabled={busy} onClick={() => setSymptom(null)}>Remove</button></div>}
-          <form className="composer" onSubmit={send}>
-            <textarea aria-label="Message MARVIE" placeholder="Ask a health question or describe what you’re feeling…" maxLength={2500} rows={2} value={draft} disabled={busy || !ready} onKeyDown={event => {
+          <form className={draft.trim() || symptom || attachment ? 'composer has-message' : 'composer'} data-recording={recordingActive} onSubmit={send}>
+            <textarea aria-label="Message MARVIE" placeholder="Message MARVIE" maxLength={2500} rows={1} value={draft} disabled={busy || !ready} onKeyDown={event => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing ||
                   !matchMedia('(pointer: fine)').matches) return;
               event.preventDefault();
@@ -544,7 +544,7 @@ function Workspace({ session, onLogout }) {
                   } else throw new Error('Choose an image, PDF, text document, or supported audio file.');
                 } catch (error) { setNotice(error.message); }
               }} />
-            <button className="composer-icon" type="button" aria-label="Attach an image, audio file or document" title="Attach a file"
+            <button className="composer-icon composer-attach" type="button" aria-label="Attach an image, audio file or document" title="Attach a file"
               disabled={busy || !ready || recordingActive} onClick={() => attachmentInput.current?.click()}><ComposerIcon name="attach" /></button>
             <NoteRecorder key={voiceSession} disabled={busy || !ready} onActive={setRecordingActive} onSend={async (sound, isCurrent) => {
               const transcript = await transcriptFor(sound);
