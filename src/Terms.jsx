@@ -61,7 +61,7 @@ export default function Terms() {
             <li>Guidance on which details about a symptom to share with a qualified healthcare professional</li>
             <li>Suggestions to seek professional or emergency care when reported symptoms may warrant it</li>
             <li>Health guidance in multiple languages including English, Nigerian Pidgin, Igbo, Hausa, and Yoruba</li>
-            <li>Optional web dictation and WhatsApp voice features, where your browser, device or language is supported</li>
+            <li>Optional web voice and video recording with audio transcription, and WhatsApp voice features, where supported. MARVIE processes the transcript from web recordings and does not analyse video images</li>
             <li>Downloadable calendar reminders for medication, wellbeing check-ins, appointments and follow-ups. Your calendar app controls the alerts. Downloading a reminder does not book an appointment or change a prescription.</li>
             <li>A voluntary web health timeline with a download of the notes you select for a care visit</li>
           </ul>
@@ -116,7 +116,7 @@ export default function Terms() {
           <p>HealthHarmonics AI uses third-party services to operate, including:</p>
           <ul>
             <li><strong>Anthropic (Claude AI):</strong> Powers the AI responses. Subject to Anthropic's usage policies.</li>
-            <li><strong>Spitch:</strong> Processes voice notes and generates spoken replies when WhatsApp voice is enabled.</li>
+            <li><strong>Spitch:</strong> Processes audio when you request a web transcript or enable WhatsApp voice, and generates spoken WhatsApp replies.</li>
             <li><strong>Google Maps:</strong> Provides external facility search. Check availability directly with the facility.</li>
             <li><strong>Twilio:</strong> Powers the WhatsApp messaging channel. Subject to Twilio's terms of service.</li>
             <li><strong>Meta/WhatsApp:</strong> The WhatsApp platform. Subject to WhatsApp's terms of service.</li>

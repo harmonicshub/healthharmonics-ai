@@ -59,7 +59,18 @@ form{display:grid;gap:.85rem}
 .assistant{align-self:flex-start;background:#edf0f8}
 .user{align-self:flex-end;background:var(--mint)}
 .muted{color:var(--muted);font-size:.9rem}
-.composer{display:flex;gap:.5rem}
+.composer{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:.35rem;border:1px solid #d3e4e2;border-radius:22px;background:#fff;color:var(--ink)}
+.composer:focus-within{border-color:#57bbad;box-shadow:0 0 0 2px #57bbad55}
+.composer textarea{flex:1;min-width:75px;min-height:44px;max-height:120px;padding:.6rem .65rem;border:0;border-radius:17px;outline:none;resize:none;line-height:1.35}
+.composer-icon{display:grid;place-items:center;width:42px;height:42px;min-height:42px;padding:0;border:0;border-radius:50%;background:#ecf6f4;color:#075f55}
+.composer-icon:hover{background:#d7eeea}
+.composer .note-record,.composer .composer-send{background:#00776d;color:#fff}
+.note-recorder{display:contents}
+.note-buttons{display:flex;gap:.3rem}
+.note-preview{order:3;flex:0 0 100%;min-width:0;border-top:1px solid var(--line);padding:.5rem .65rem}
+.note-preview video,.note-preview audio{display:block;max-width:100%;max-height:160px}
+.note-preview p{margin:.35rem 0;font-size:.85rem;color:var(--muted)}
+.note-preview button+button{margin-inline-start:.35rem}
 .symptom-trigger{align-self:flex-start;color:var(--teal)}
 .symptom{
   color:#fff;
@@ -223,11 +234,6 @@ form{display:grid;gap:.85rem}
 .install-banner p{margin:0;color:var(--muted);font-size:.9rem}
 .install-banner-actions{display:flex;gap:.4rem;margin-inline-start:auto}
 
-.voice-controls{display:grid;gap:.4rem;padding:.65rem;border:1px solid #ffffff55;border-radius:10px;background:#082d37}
-.voice-controls label{max-width:18rem}
-.voice-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
-.voice-controls .muted{color:#e2f3ef;margin:0}
-.voice-controls [role=status]:empty{display:none}
 
 .health-entries{list-style:none;padding:0;margin:.75rem 0}
 .health-entries li{padding:.65rem 0;border-top:1px solid var(--line)}

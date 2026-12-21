@@ -7,7 +7,7 @@ import AccountDetails from './AccountDetails.jsx';
 import CareCalendar from './CareCalendar.jsx';
 import HealthTimeline from './HealthTimeline.jsx';
 import CareActions from './CareActions.jsx';
-import VoiceControls from './VoiceControls.jsx';
+import NoteRecorder, { ComposerIcon } from './NoteRecorder.jsx';
 import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
 import './App.css';
 
@@ -262,7 +262,6 @@ function Workspace({ session, onLogout }) {
   const [id, setId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
-  const [chatLanguage, setChatLanguage] = useState('');
   const [voiceSession, setVoiceSession] = useState(0);
   const [symptom, setSymptom] = useState(null);
   const [picker, setPicker] = useState(() => new URLSearchParams(location.search).get('body') === '1' || sessionStorage.getItem('hh_open_body') === '1');
@@ -333,7 +332,6 @@ function Workspace({ session, onLogout }) {
   useEffect(() => { tail.current?.scrollIntoView({ block: 'nearest' }); }, [messages, busy]);
   function openChat(chat) {
     setVoiceSession(previous => previous + 1);
-    setChatLanguage(chat?.messages?.findLast(message => message.role === 'assistant')?.language || '');
     setSettings(false); setPicker(false); setId(chat?.id ?? null);
     setMessages(chat?.messages ?? []); setDraft(''); setSymptom(null); setNotice('');
   }
@@ -352,7 +350,7 @@ function Workspace({ session, onLogout }) {
       draft.trim(),
       symptom && `Selected body region: ${symptom.location}${symptom.surface ? ' (' + symptom.surface.toLowerCase() + ')' : ''}. Duration: ${symptom.duration} ${symptom.unit}. Pain intensity: ${symptom.intensity}/10.${symptom.notes ? ' Notes: ' + symptom.notes : ''}`
     ].filter(Boolean).join('\n\n');
-    const language = chatLanguage || profile.language;
+    const language = profile.language;
     const next = [...messages, { role: 'user', content }];
     setMessages(next);
     try {
@@ -475,9 +473,6 @@ function Workspace({ session, onLogout }) {
           <p role="status">{notice}</p>
           <button className="symptom-trigger" disabled={busy || !ready} onClick={() => setPicker(!picker)}>{picker ? 'Close symptom details' : 'Mark a symptom'}</button>
           {symptom && <div className="setting-row"><span>{symptom.location} · {symptom.duration} {symptom.unit} · {symptom.intensity}/10</span><button disabled={busy} onClick={() => setSymptom(null)}>Remove</button></div>}
-          <VoiceControls key={voiceSession} language={chatLanguage || profile.language} onLanguage={setChatLanguage}
-            onTranscript={transcript => setDraft(previous => [previous.trim(), transcript].filter(Boolean).join(' ').slice(0, 2500))}
-            reply={lastReply} disabled={busy || !ready} />
           <form className="composer" onSubmit={send}>
             <textarea aria-label="Message MARVIE" placeholder="Ask a health question or describe what you’re feeling…" maxLength={2500} rows={2} value={draft} disabled={busy || !ready} onKeyDown={event => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing ||
@@ -485,7 +480,17 @@ function Workspace({ session, onLogout }) {
               event.preventDefault();
               event.currentTarget.form.requestSubmit();
             }} onChange={event => setDraft(event.target.value)} />
-            <button className="primary" disabled={busy || !ready || (!draft.trim() && !symptom)}>Send</button>
+            <NoteRecorder key={voiceSession} disabled={busy || !ready} onTranscribe={async (sound, isCurrent) => {
+              if (isPreview) throw new Error('Transcription requires a signed-in account.');
+              if (sound.size > 1_500_000) throw new Error('This recording is too large. Try a shorter note.');
+              const bytes = new Uint8Array(await sound.arrayBuffer());
+              const audio = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+              if (!isCurrent()) return;
+              const { transcript } = await api('voice-transcript', { audio, type: sound.type, language: profile.language }, session);
+              if (isCurrent()) setDraft(previous => [previous.trim(), transcript].filter(Boolean).join(' ').slice(0, 2500));
+            }} />
+            {(draft.trim() || symptom) && <button className="composer-icon composer-send" type="submit" aria-label="Send message" title="Send message"
+              disabled={busy || !ready}><ComposerIcon name="send" /></button>}
           </form>
           <p className="muted chat-note">MARVIE offers general guidance. A healthcare professional can diagnose and treat symptoms. Keep identifying details out of chat.</p>
         </section>

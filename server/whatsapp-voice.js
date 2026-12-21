@@ -28,7 +28,7 @@ async function readAudio(response) {
 }
 
 export async function transcribeVoice(payload, config, signal) {
-  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, SPITCH_API_KEY } = process.env;
+  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN } = process.env;
   const type = String(payload.MediaContentType0).split(';')[0].toLowerCase();
   if (!['audio/ogg', 'audio/opus', 'audio/mpeg', 'audio/mp4', 'audio/amr', 'audio/wav'].includes(type)) throw new Error('Unsupported audio.');
   const url = new URL(payload.MediaUrl0);
@@ -38,10 +38,15 @@ export async function transcribeVoice(payload, config, signal) {
       !/^ME[a-f0-9]{32}$/i.test(url.pathname.slice(providerPath.length))) throw new Error('Invalid audio source.');
   const credentials = Buffer.from(TWILIO_ACCOUNT_SID + ':' + TWILIO_AUTH_TOKEN).toString('base64');
   const audio = await readAudio(await fetch(url, { headers: { Authorization: 'Basic ' + credentials }, signal }));
-  const extensions = { 'audio/ogg': 'ogg', 'audio/opus': 'opus', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/amr': 'amr', 'audio/wav': 'wav' };
+  return transcribeAudio(audio, type, config.code, signal);
+}
+
+export async function transcribeAudio(audio, type, language, signal) {
+  const { SPITCH_API_KEY } = process.env;
+  const extensions = { 'audio/ogg': 'ogg', 'audio/opus': 'opus', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/amr': 'amr', 'audio/wav': 'wav', 'audio/webm': 'webm' };
   const form = new FormData();
   form.set('content', new Blob([audio], { type }), 'note.' + extensions[type]);
-  form.set('language', config.code);
+  form.set('language', language);
   const response = await fetch('https://api.spitch.app/v1/transcriptions', {
     method: 'POST', headers: { Authorization: 'Bearer ' + SPITCH_API_KEY }, body: form, signal
   });

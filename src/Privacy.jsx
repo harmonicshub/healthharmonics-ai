@@ -105,7 +105,7 @@ export default function Privacy() {
           <ul>
             <li><strong>To provide the Service:</strong> Your messages are sent to Anthropic's Claude AI to generate health guidance responses</li>
             <li><strong>To maintain conversation context:</strong> Recent messages are used to maintain context, and saved conversations appear in your account history</li>
-            <li><strong>To provide optional voice features:</strong> Your browser may use its speech service to transcribe web dictation. MARVIE sends the text only when you submit the message. If you enable WhatsApp voice, Twilio handles incoming audio, Spitch receives voice notes for transcription and reply text for speech generation, and transcripts and replies may be saved with your chat history.</li>
+            <li><strong>To provide optional voice features:</strong> Web recordings stay on your device until you choose Add transcript. We then send only audio to Spitch for transcription, including the sound from a video note. Video images stay on your device. The transcript is sent to MARVIE only when you submit it in chat. If you enable WhatsApp voice, Twilio handles incoming audio, Spitch receives voice notes for transcription and reply text for speech generation, and transcripts and replies may be saved with your chat history.</li>
             <li><strong>To send notifications:</strong> If you enable a channel, we can send account notices through that channel</li>
             <li><strong>To ensure safety:</strong> Server logs help us detect abuse, errors, or system failures</li>
           </ul>
