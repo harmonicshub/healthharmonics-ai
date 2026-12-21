@@ -61,8 +61,9 @@ export default function Terms() {
             <li>Guidance on which details about a symptom to share with a qualified healthcare professional</li>
             <li>Suggestions to seek professional or emergency care when reported symptoms may warrant it</li>
             <li>Health guidance in multiple languages including English, Nigerian Pidgin, Igbo, Hausa, and Yoruba</li>
-            <li>Optional web voice and video recording with audio transcription, and WhatsApp voice features, where supported. MARVIE processes the transcript from web recordings and does not analyse video images</li>
+            <li>Optional web voice and video recording with audio transcription, and WhatsApp voice features, where supported. Finishing a recording sends its transcript automatically. Video images are separate from the transcript and stay on the device</li>
             <li>Downloadable calendar reminders for medication, wellbeing check-ins, appointments and follow-ups. Your calendar app controls the alerts. Downloading a reminder does not book an appointment or change a prescription.</li>
+            <li>Supported images, PDFs, audio and text files can be attached in web chat. Upload size and format limits apply.</li>
             <li>A voluntary web health timeline with a download of the notes you select for a care visit</li>
           </ul>
         </div>
@@ -85,7 +86,7 @@ export default function Terms() {
           <ul>
             <li>HealthHarmonics AI uses artificial intelligence which may produce inaccurate, incomplete, or outdated information</li>
             <li>MARVIE cannot physically examine you or independently access clinical records. A timeline export contains your self-reported notes and is separate from the chat.</li>
-            <li>Speech recognition can mishear local expressions, symptom names, durations and numbers. Review and correct the transcript before relying on guidance.</li>
+            <li>Speech recognition can mishear local expressions, symptom names, durations and numbers. Check the transcript and correct any errors before relying on guidance.</li>
             <li>AI-generated responses are not a replacement for an in-person clinical consultation</li>
             <li>The Service is designed to complement, not replace, access to healthcare professionals</li>
             <li>Information provided may not account for individual medical histories, allergies, or existing conditions</li>

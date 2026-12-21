@@ -4,6 +4,7 @@ const icons = {
   voice: <path d="M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zm-3 6a6 6 0 0 0 12 0m-6 6v3m-3 0h6" />,
   video: <path d="M3 6h12v12H3zm12 4 6-4v12l-6-4" />,
   stop: <path d="M7 7h10v10H7z" />,
+  attach: <path d="M9 15l7-7a3 3 0 0 0-4-4l-8 8a5 5 0 0 0 7 7l8-8m-2-4-8 8a1.4 1.4 0 0 1-2-2l7-7" />,
   send: <path d="M3 11 21 3l-8 18-2-8zm8 2 6-6" />
 };
 
@@ -11,34 +12,66 @@ export function ComposerIcon({ name }) {
   return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{icons[name]}</svg>;
 }
 
-export default function NoteRecorder({ disabled, onTranscribe }) {
+export default function NoteRecorder({ disabled, onSend, onActive }) {
   const [mode, setMode] = useState('voice');
   const [phase, setPhase] = useState('idle');
-  const [note, setNote] = useState(null);
+  const [failedNote, setFailedNote] = useState(null);
   const [notice, setNotice] = useState('');
   const active = useRef(null);
   const alive = useRef(false);
   const video = useRef(null);
+  const sendLatest = useRef(onSend);
+  useEffect(() => { sendLatest.current = onSend; }, [onSend]);
+  useEffect(() => {
+    onActive(phase !== 'idle');
+  }, [phase, onActive]);
   useEffect(() => {
     alive.current = true;
+    function pause() { active.current?.pause?.(); }
+    function visibility() { if (document.hidden) pause(); }
+    window.addEventListener('blur', pause);
+    window.addEventListener('pagehide', pause);
+    document.addEventListener('visibilitychange', visibility);
     return () => {
       alive.current = false;
       const capture = active.current;
       active.current = null;
-      if (capture) {
-        clearTimeout(capture.timer);
-        capture.stream?.getTracks().forEach(track => track.stop());
-      }
+      capture?.stream?.getTracks().forEach(track => track.stop());
+      window.removeEventListener('blur', pause);
+      window.removeEventListener('pagehide', pause);
+      document.removeEventListener('visibilitychange', visibility);
+      onActive(false);
     };
-  }, []);
+  }, [onActive]);
   useEffect(() => {
     if (video.current && active.current?.stream) video.current.srcObject = active.current.stream;
   }, [phase]);
-  useEffect(() => () => { if (note) URL.revokeObjectURL(note.url); }, [note]);
+
+  function remove() {
+    const capture = active.current;
+    active.current = null;
+    capture?.stream?.getTracks().forEach(track => track.stop());
+    setFailedNote(null);
+    setNotice('');
+    setPhase('idle');
+  }
+
+  async function send(sound) {
+    setPhase('processing');
+    setNotice('');
+    try {
+      await sendLatest.current(sound, () => alive.current);
+      if (alive.current) setFailedNote(null);
+    } catch (error) {
+      if (alive.current) { setFailedNote(sound); setNotice(error.message); }
+    } finally {
+      if (alive.current) setPhase('idle');
+    }
+  }
 
   async function record() {
     if (active.current?.stop) { active.current.stop(); return; }
-    if (active.current || disabled || note) return;
+    if (active.current || disabled || failedNote) return;
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       setNotice('Recording is unavailable in this browser.');
       return;
@@ -60,65 +93,68 @@ export default function NoteRecorder({ disabled, onTranscribe }) {
         recorder.onerror = reject;
       });
       const result = Promise.all([collect(audio), picture ? collect(picture) : null]);
+      const recorders = picture ? [audio, picture] : [audio];
       capture.stop = () => {
-        if (audio.state === 'recording') audio.stop();
-        if (picture?.state === 'recording') picture.stop();
         setPhase('finishing');
+        recorders.forEach(recorder => { if (recorder.state !== 'inactive') recorder.stop(); });
+        stream.getTracks().forEach(track => track.stop());
       };
-      audio.start();
-      picture?.start();
+      capture.pause = () => {
+        if (audio.state !== 'recording') return;
+        recorders.forEach(recorder => recorder.pause());
+        setPhase('paused');
+      };
+      capture.resume = () => {
+        if (audio.state !== 'paused' || document.hidden) return;
+        recorders.forEach(recorder => recorder.resume());
+        setPhase('recording');
+      };
+      recorders.forEach(recorder => recorder.start());
       setPhase('recording');
-      capture.timer = setTimeout(capture.stop, 30_000);
-      const [sound, clip] = await result;
-      if (active.current === capture) {
-        if (!sound.size || (clip && !clip.size)) throw new Error('Empty recording');
-        setNote({ sound, url: URL.createObjectURL(clip || sound), video: Boolean(clip) });
-      }
+      if (document.hidden) capture.pause();
+      const [sound] = await result;
+      if (active.current !== capture) return;
+      if (!sound.size) throw new Error('Empty recording');
+      active.current = null;
+      await send(sound);
     } catch {
-      if (active.current === capture) setNotice('Could not record. Check microphone or camera permissions and try again.');
+      if (active.current === capture) {
+        setNotice('Could not record. Check microphone or camera permissions and try again.');
+        setPhase('idle');
+      }
     } finally {
-      clearTimeout(capture.timer);
       capture.stream?.getTracks().forEach(track => track.stop());
-      if (active.current === capture) { active.current = null; setPhase('idle'); }
-    }
-  }
-
-  async function useRecording() {
-    setPhase('processing');
-    setNotice('');
-    try {
-      await onTranscribe(note.sound, () => alive.current);
-      if (alive.current) { setNote(null); setNotice('Transcript added. Review symptom names, numbers and timing before sending.'); }
-    } catch (error) {
-      if (alive.current) setNotice(error.message);
-    } finally {
-      if (alive.current) setPhase('idle');
+      if (active.current === capture) active.current = null;
     }
   }
 
   const recording = phase === 'recording';
+  const paused = phase === 'paused';
   return <div className="note-recorder">
     <div className="note-buttons">
-      <button className="composer-icon note-mode" type="button" title={'Switch to ' + (mode === 'voice' ? 'video' : 'voice') + ' note'}
-        aria-label={'Switch to ' + (mode === 'voice' ? 'video' : 'voice') + ' note'} disabled={disabled || phase !== 'idle' || Boolean(note)}
+      <button className="composer-icon note-mode" type="button"
+        aria-label={'Switch to ' + (mode === 'voice' ? 'video' : 'voice') + ' note'} disabled={disabled || phase !== 'idle' || Boolean(failedNote)}
         onClick={() => { setMode(mode === 'voice' ? 'video' : 'voice'); setNotice(''); }}>
         <ComposerIcon name={mode === 'voice' ? 'video' : 'voice'} />
       </button>
-      <button className="composer-icon note-record" type="button" aria-label={recording ? 'Stop recording' : 'Record ' + mode + ' note'}
-        title={recording ? 'Stop recording' : 'Record ' + mode + ' note'} disabled={!recording && (disabled || phase !== 'idle' || Boolean(note))} onClick={record}>
-        <ComposerIcon name={recording ? 'stop' : mode} />
+      <button className="composer-icon note-record" type="button" aria-label={recording || paused ? 'Finish and send recording' : 'Record ' + mode + ' note'}
+        title={recording || paused ? 'Finish and send' : 'Record ' + mode + ' note'} disabled={!recording && !paused && (disabled || phase !== 'idle' || Boolean(failedNote))} onClick={record}>
+        <ComposerIcon name={recording || paused ? 'stop' : mode} />
       </button>
     </div>
-    {(recording || note || notice || phase !== 'idle') && <div className="note-preview">
+    {(recording || paused || notice || phase !== 'idle') && <div className="note-preview">
       {recording && mode === 'video' && <video ref={video} autoPlay muted playsInline aria-label="Camera preview" />}
-      {recording && <p role="status">Recording · 30 seconds maximum</p>}
-      {note && <>
-        {note.video ? <video src={note.url} controls playsInline /> : <audio src={note.url} controls />}
-        <p>Transcribing sends only the audio to Spitch. {note.video && 'MARVIE uses the transcript; the video stays on this device.'}</p>
-        <button type="button" disabled={disabled || phase !== 'idle'} onClick={useRecording}>{phase === 'processing' ? 'Transcribing…' : 'Add transcript'}</button>
-        <button type="button" disabled={phase !== 'idle'} onClick={() => { setNote(null); setNotice(''); }}>Discard</button>
-      </>}
+      {recording && <p role="status">Recording. Finishing sends the transcript automatically. Audio is processed by Spitch.{mode === 'video' && ' Video images stay on this device.'}</p>}
+      {paused && <p role="status">Recording paused</p>}
+      {paused && <button type="button" onClick={() => active.current?.resume()}>Continue recording</button>}
+      {paused && <button type="button" onClick={() => { remove(); record(); }}>Restart recording</button>}
+      {(recording || paused || phase === 'opening') && <button type="button" onClick={remove}>Delete recording</button>}
+      {phase === 'processing' && <p role="status">Sending note…</p>}
       {notice && <p role="status">{notice}</p>}
+      {failedNote && <>
+        <button type="button" disabled={disabled || phase !== 'idle'} onClick={() => send(failedNote)}>Retry sending</button>
+        <button type="button" disabled={phase !== 'idle'} onClick={remove}>Delete recording</button>
+      </>}
     </div>}
   </div>;
 }

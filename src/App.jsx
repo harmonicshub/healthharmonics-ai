@@ -263,6 +263,10 @@ function Workspace({ session, onLogout }) {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
   const [voiceSession, setVoiceSession] = useState(0);
+  const [recordingActive, setRecordingActive] = useState(false);
+  const [attachment, setAttachment] = useState(null);
+  const attachmentInput = useRef(null);
+
   const [symptom, setSymptom] = useState(null);
   const [picker, setPicker] = useState(() => new URLSearchParams(location.search).get('body') === '1' || sessionStorage.getItem('hh_open_body') === '1');
   useEffect(() => { sessionStorage.removeItem('hh_open_body'); }, []);
@@ -332,6 +336,7 @@ function Workspace({ session, onLogout }) {
   useEffect(() => { tail.current?.scrollIntoView({ block: 'nearest' }); }, [messages, busy]);
   function openChat(chat) {
     setVoiceSession(previous => previous + 1);
+    setAttachment(null);
     setSettings(false); setPicker(false); setId(chat?.id ?? null);
     setMessages(chat?.messages ?? []); setDraft(''); setSymptom(null); setNotice('');
   }
@@ -342,23 +347,49 @@ function Workspace({ session, onLogout }) {
     }
     setProfile(next);
   }
-  async function send(event) {
-    event.preventDefault();
-    if (pending.current || (!draft.trim() && !symptom)) return;
-    pending.current = true; setBusy(true); setNotice('');
+  async function readBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(',')[1]);
+      reader.onerror = () => reject(new Error('Could not read the file.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function transcriptFor(sound, type = sound.type) {
+    if (isPreview) throw new Error('Transcription requires a signed-in account.');
+    if (sound.size > 1_500_000) throw new Error('The recording exceeds the 1.5 MB transcription upload limit.');
+    const audio = await readBase64(sound);
+    const response = await api('voice-transcript', { audio, type, language: profile.language }, session);
+    return response.transcript;
+  }
+
+  async function send(event, voiceText) {
+    event?.preventDefault();
+    if (pending.current || (event && recordingActive) || (!voiceText && !draft.trim() && !symptom && !attachment)) return;
+    const attached = voiceText ? null : attachment;
+    const messageDraft = voiceText || draft.trim();
+
     const content = [
-      draft.trim(),
-      symptom && `Selected body region: ${symptom.location}${symptom.surface ? ' (' + symptom.surface.toLowerCase() + ')' : ''}. Duration: ${symptom.duration} ${symptom.unit}. Pain intensity: ${symptom.intensity}/10.${symptom.notes ? ' Notes: ' + symptom.notes : ''}`
+      messageDraft,
+      attached && 'Attachment: ' + attached.name + (attached.text ? '\n' + attached.text : ''),
+      !voiceText && symptom && `Selected body region: ${symptom.location}${symptom.surface ? ' (' + symptom.surface.toLowerCase() + ')' : ''}. Duration: ${symptom.duration} ${symptom.unit}. Pain intensity: ${symptom.intensity}/10.${symptom.notes ? ' Notes: ' + symptom.notes : ''}`
     ].filter(Boolean).join('\n\n');
+    if (content.length > 4000) {
+      setNotice('The message and attachment text are too long together. Shorten the message and try again.');
+      return;
+    }
+    pending.current = true; setBusy(true); setNotice('');
     const language = profile.language;
     const next = [...messages, { role: 'user', content }];
     setMessages(next);
     try {
       const result = isPreview
         ? { reply: 'That sounds uncomfortable. Can you tell me when you first noticed it? (Local preview response.)' }
-        : await api('chat', { language, messages: next.slice(-11) }, session);
+        : await api('chat', { language, messages: next.slice(-11), attachment: attached?.data ? { data: attached.data, type: attached.type } : undefined }, session);
       const complete = [...next, { role: 'assistant', content: result.reply, urgency: result.urgency ?? null, language: isPreview ? 'en' : language }];
-      setMessages(complete); setDraft(''); setSymptom(null);
+      setMessages(complete);
+      if (!voiceText) { setDraft(''); setSymptom(null); setAttachment(null); }
       const chat = { id: id || crypto.randomUUID(), title: complete[0].content.slice(0, 66), messages: complete.slice(-100), updated_at: new Date().toISOString() };
       if (!isPreview) {
         const { error } = await auth.from('hh_chats').upsert({ ...chat, user_id: session.user.id });
@@ -367,7 +398,9 @@ function Workspace({ session, onLogout }) {
       setId(chat.id);
       setChats(previous => [chat, ...previous.filter(item => item.id !== chat.id)].slice(0, 50));
     } catch (error) {
-      setMessages(messages); setNotice(error.message);
+      setMessages(messages);
+      if (voiceText) throw error;
+      setNotice(error.message);
     } finally { pending.current = false; setBusy(false); }
   }
   async function removeChat() {
@@ -480,17 +513,38 @@ function Workspace({ session, onLogout }) {
               event.preventDefault();
               event.currentTarget.form.requestSubmit();
             }} onChange={event => setDraft(event.target.value)} />
-            <NoteRecorder key={voiceSession} disabled={busy || !ready} onTranscribe={async (sound, isCurrent) => {
-              if (isPreview) throw new Error('Transcription requires a signed-in account.');
-              if (sound.size > 1_500_000) throw new Error('This recording is too large. Try a shorter note.');
-              const bytes = new Uint8Array(await sound.arrayBuffer());
-              const audio = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
-              if (!isCurrent()) return;
-              const { transcript } = await api('voice-transcript', { audio, type: sound.type, language: profile.language }, session);
-              if (isCurrent()) setDraft(previous => [previous.trim(), transcript].filter(Boolean).join(' ').slice(0, 2500));
+            <input ref={attachmentInput} type="file" hidden accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,.txt,.pdf,audio/webm,audio/ogg,audio/mp4"
+              onChange={async event => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file) return;
+                setNotice('');
+                try {
+                  if (file.size > 1_500_000) throw new Error('Choose an attachment smaller than 1.5 MB.');
+                  const type = file.type || (file.name.toLowerCase().endsWith('.txt') ? 'text/plain' : file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : '');
+                  const name = file.name.slice(0, 120);
+                  if (type.startsWith('audio/')) {
+                    setAttachment({ name, text: await transcriptFor(file, type) });
+                  } else if (type === 'text/plain') {
+                    const value = await file.text();
+                    if (value.length > 1200) throw new Error('Choose a text document with up to 1,200 characters.');
+                    setAttachment({ name, text: value });
+                  } else if (['image/jpeg','image/png','image/gif','image/webp','application/pdf'].includes(type)) {
+                    setAttachment({ name, type, data: await readBase64(file) });
+                  } else throw new Error('Choose an image, PDF, text document, or supported audio file.');
+                } catch (error) { setNotice(error.message); }
+              }} />
+            <button className="composer-icon" type="button" aria-label="Attach an image, audio file or document" title="Attach a file"
+              disabled={busy || !ready || recordingActive} onClick={() => attachmentInput.current?.click()}><ComposerIcon name="attach" /></button>
+            <NoteRecorder key={voiceSession} disabled={busy || !ready} onActive={setRecordingActive} onSend={async (sound, isCurrent) => {
+              const transcript = await transcriptFor(sound);
+              if (isCurrent()) await send(null, 'Voice note transcript (may contain errors): ' + transcript);
             }} />
-            {(draft.trim() || symptom) && <button className="composer-icon composer-send" type="submit" aria-label="Send message" title="Send message"
+            {!recordingActive && (draft.trim() || symptom || attachment) && <button className="composer-icon composer-send" type="submit" aria-label="Send message" title="Send message"
               disabled={busy || !ready}><ComposerIcon name="send" /></button>}
+            {attachment && <div className="note-preview">
+              <span>{attachment.name}</span> <button type="button" disabled={busy || recordingActive} onClick={() => setAttachment(null)}>Remove attachment</button>
+            </div>}
           </form>
           <p className="muted chat-note">MARVIE offers general guidance. A healthcare professional can diagnose and treat symptoms. Keep identifying details out of chat.</p>
         </section>
