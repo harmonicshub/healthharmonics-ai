@@ -63,7 +63,7 @@ export default function Terms() {
             <li>Health guidance in multiple languages including English, Nigerian Pidgin, Igbo, Hausa, and Yoruba</li>
             <li>Optional web voice and video recording with audio transcription, and WhatsApp voice features, where supported. Finishing a recording sends its transcript automatically. Video images are separate from the transcript and stay on the device</li>
             <li>Downloadable calendar reminders for medication, wellbeing check-ins, appointments and follow-ups. Your calendar app controls the alerts. Downloading a reminder does not book an appointment or change a prescription.</li>
-            <li>Supported images, PDFs, audio and text files can be attached in web chat. Upload size and format limits apply.</li>
+            <li>Supported images, PDFs, audio and text files can be attached in web chat. Storage and processing providers may limit file formats, sizes or document pages.</li>
             <li>A voluntary web health timeline with a download of the notes you select for a care visit</li>
           </ul>
         </div>

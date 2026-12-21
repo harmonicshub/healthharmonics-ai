@@ -41,7 +41,7 @@ export async function transcribeVoice(payload, config, signal) {
   return transcribeAudio(audio, type, config.code, signal);
 }
 
-export async function transcribeAudio(audio, type, language, signal) {
+export async function transcribeAudio(audio, type, language, signal, maxTranscriptLength = 2500) {
   const { SPITCH_API_KEY } = process.env;
   const extensions = { 'audio/ogg': 'ogg', 'audio/opus': 'opus', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/amr': 'amr', 'audio/wav': 'wav', 'audio/webm': 'webm' };
   const form = new FormData();
@@ -52,7 +52,7 @@ export async function transcribeAudio(audio, type, language, signal) {
   });
   if (!response.ok) throw new Error('Transcription unavailable.');
   const { text } = await response.json();
-  if (typeof text !== 'string' || !text.trim() || text.trim().length > 2500) throw new Error('Invalid transcript.');
+  if (typeof text !== 'string' || !text.trim() || text.trim().length > maxTranscriptLength) throw new Error('Invalid transcript.');
   return text.trim();
 }
 
