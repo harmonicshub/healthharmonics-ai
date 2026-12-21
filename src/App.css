@@ -242,3 +242,7 @@ form{display:grid;gap:.85rem}
 
 .care-discovery details{margin-top:.3rem}
 .care-search-form{display:flex;align-items:end;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}
+
+.recording-meter{display:flex;align-items:center;gap:.6rem;min-height:36px;color:#075f55}
+.recording-meter [role=timer]{font-variant-numeric:tabular-nums;font-weight:700}
+.recording-meter canvas{width:min(100%,320px);min-width:0;height:34px;border-radius:8px;background:#e6f6f2}

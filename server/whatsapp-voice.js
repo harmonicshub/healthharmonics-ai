@@ -50,9 +50,18 @@ export async function transcribeAudio(audio, type, language, signal, maxTranscri
   const response = await fetch('https://api.spitch.app/v1/transcriptions', {
     method: 'POST', headers: { Authorization: 'Bearer ' + SPITCH_API_KEY }, body: form, signal
   });
-  if (!response.ok) throw new Error('Transcription unavailable.');
+  if (!response.ok) {
+    const error = new Error('Transcription unavailable.');
+    error.status = response.status;
+    throw error;
+  }
   const { text } = await response.json();
-  if (typeof text !== 'string' || !text.trim() || text.trim().length > maxTranscriptLength) throw new Error('Invalid transcript.');
+  if (typeof text !== 'string' || !text.trim()) {
+    const error = new Error('No words recognized.');
+    error.code = 'empty_transcript';
+    throw error;
+  }
+  if (text.trim().length > maxTranscriptLength) throw new Error('Transcript too long.');
   return text.trim();
 }
 

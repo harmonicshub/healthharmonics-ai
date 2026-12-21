@@ -12,11 +12,66 @@ export function ComposerIcon({ name }) {
   return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{icons[name]}</svg>;
 }
 
+function RecordingMeter({ stream, runningSince, elapsed, waveform }) {
+  const canvas = useRef(null);
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    if (runningSince === null) return;
+    const timer = window.setInterval(() => setNow(performance.now()), 200);
+    return () => clearInterval(timer);
+  }, [runningSince]);
+
+  useEffect(() => {
+    if (!waveform || runningSince === null || !stream || !canvas.current || !window.AudioContext) return;
+    const drawing = canvas.current.getContext('2d');
+    if (!drawing) return;
+    const context = new AudioContext();
+    const analyser = context.createAnalyser();
+    const source = context.createMediaStreamSource(stream);
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    context.resume().catch(() => {});
+    const samples = new Uint8Array(analyser.fftSize);
+    let frame;
+    const paint = () => {
+      const { width, height } = drawing.canvas;
+      analyser.getByteTimeDomainData(samples);
+      drawing.clearRect(0, 0, width, height);
+      drawing.strokeStyle = '#008879';
+      drawing.lineWidth = 2;
+      drawing.beginPath();
+      samples.forEach((value, index) => {
+        const x = index * width / (samples.length - 1);
+        const y = height * (.5 + (value - 128) / 256);
+        if (index === 0) drawing.moveTo(x, y);
+        else drawing.lineTo(x, y);
+      });
+      drawing.stroke();
+      frame = requestAnimationFrame(paint);
+    };
+    paint();
+    return () => {
+      cancelAnimationFrame(frame);
+      source.disconnect();
+      context.close().catch(() => {});
+    };
+  }, [stream, runningSince, waveform]);
+
+  const seconds = Math.floor((elapsed + (runningSince === null ? 0 : Math.max(0, now - runningSince))) / 1000);
+  const label = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+  return <div className="recording-meter">
+    <span role="timer" aria-label="Recording elapsed time">{label}</span>
+    {waveform && runningSince !== null && <canvas ref={canvas} width="320" height="34" aria-hidden="true" />}
+  </div>;
+}
+
 export default function NoteRecorder({ disabled, onSend, onActive }) {
   const [mode, setMode] = useState('voice');
   const [phase, setPhase] = useState('idle');
   const [failedNote, setFailedNote] = useState(null);
   const [notice, setNotice] = useState('');
+  const [meterStream, setMeterStream] = useState(null);
+  const [clock, setClock] = useState({ elapsed: 0, runningSince: null });
   const active = useRef(null);
   const alive = useRef(false);
   const video = useRef(null);
@@ -84,12 +139,14 @@ export default function NoteRecorder({ disabled, onSend, onActive }) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: mode === 'video' });
       if (active.current !== capture) { stream.getTracks().forEach(track => track.stop()); return; }
       capture.stream = stream;
-      const audio = new MediaRecorder(new MediaStream(stream.getAudioTracks()), { audioBitsPerSecond: 48000 });
+      setMeterStream(stream);
+      const mimeType = ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type));
+      const audio = new MediaRecorder(new MediaStream(stream.getAudioTracks()), { audioBitsPerSecond: 48000, ...(mimeType && { mimeType }) });
       const picture = mode === 'video' ? new MediaRecorder(stream, { videoBitsPerSecond: 350000 }) : null;
       const collect = recorder => new Promise((resolve, reject) => {
         const chunks = [];
         recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-        recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType.split(';')[0] }));
+        recorder.onstop = () => resolve(new Blob(chunks, { type: (chunks[0]?.type || recorder.mimeType).split(';')[0].toLowerCase() }));
         recorder.onerror = reject;
       });
       const result = Promise.all([collect(audio), picture ? collect(picture) : null]);
@@ -102,14 +159,19 @@ export default function NoteRecorder({ disabled, onSend, onActive }) {
       capture.pause = () => {
         if (audio.state !== 'recording') return;
         recorders.forEach(recorder => recorder.pause());
+        const now = performance.now();
+        setClock(previous => ({ elapsed: previous.elapsed + Math.max(0, now - (previous.runningSince ?? now)), runningSince: null }));
         setPhase('paused');
       };
       capture.resume = () => {
         if (audio.state !== 'paused' || document.hidden) return;
         recorders.forEach(recorder => recorder.resume());
+        const now = performance.now();
+        setClock(previous => ({ ...previous, runningSince: now }));
         setPhase('recording');
       };
       recorders.forEach(recorder => recorder.start());
+      setClock({ elapsed: 0, runningSince: performance.now() });
       setPhase('recording');
       if (document.hidden) capture.pause();
       const [sound] = await result;
@@ -143,6 +205,8 @@ export default function NoteRecorder({ disabled, onSend, onActive }) {
       </button>
     </div>
     {(recording || paused || notice || phase !== 'idle') && <div className="note-preview">
+      {(recording || paused) && <RecordingMeter stream={meterStream} elapsed={clock.elapsed}
+        runningSince={clock.runningSince} waveform={mode === 'voice'} />}
       {recording && mode === 'video' && <video ref={video} autoPlay muted playsInline aria-label="Camera preview" />}
       {recording && <p role="status">Recording. Finishing sends the transcript automatically. Audio is processed by Spitch.{mode === 'video' && ' Video images stay on this device.'}</p>}
       {paused && <p role="status">Recording paused</p>}
