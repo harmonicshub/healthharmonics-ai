@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import CareActions from './CareActions.jsx';
 import { languages } from './client.js';
 
 const questions = [
@@ -19,14 +20,14 @@ export default function MarvieHome() {
   return <div className="marvie-home">
     <header className="marvie-home-nav">
       <Link to="/marvie" className="brand"><img src="/healthharmonics-header-logo.webp" alt="HealthHarmonics AI home" /></Link>
-      <nav aria-label="Homepage navigation"><a href="#features">Features</a><a href="#about">About</a><Link className="home-action" to="/">Open chat</Link></nav>
+      <nav aria-label="Homepage navigation"><a href="#features">Features</a><a href="#about">About</a><a href="#care">Find care</a><Link className="home-action" to="/">Open chat</Link></nav>
     </header>
     <main>
       <div className="marvie-hero-band">
       <section className="marvie-hero">
         <div>
           <h1>Your health. Your language. Your next step.</h1>
-          <p>Show MARVIE where it hurts, speak in your language, and get guidance on what to do next. Ask in one of five languages on the web or through a linked WhatsApp account when available.</p>
+          <p>Ask a health question in English, Nigerian Pidgin, Igbo, Yoruba or Hausa and get help deciding what to do next. Start on the web or link WhatsApp from Settings when available.</p>
           <div className="home-actions"><Link className="home-action" to="/">Open MARVIE</Link><Link className="home-link" to="/?mode=signup">Create an account</Link></div>
         </div>
         <div className="marvie-example" aria-label="Example health guidance conversation">
@@ -55,6 +56,10 @@ export default function MarvieHome() {
       </section>
 
       </div>
+      <section id="care" className="marvie-section">
+        <h2>Emergency help and nearby care</h2>
+        <CareActions />
+      </section>
       <section className="marvie-section marvie-questions" aria-labelledby="marvie-questions">
         <h2 id="marvie-questions">Common questions</h2>
         <div className="questions-list">{questions.map(({ question, answer }) =>

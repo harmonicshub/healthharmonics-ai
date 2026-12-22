@@ -58,11 +58,14 @@ export default function HealthTimeline({ userId, onFollowUp }) {
     setNotice('Entry deleted.');
   }
 
+  const [visitQuestions, setVisitQuestions] = useState('');
+
   function download() {
     const items = entries.filter(entry => selected.includes(entry.id));
     if (!items.length) return;
     const content = ['Health notes for a care visit', 'Self-reported notes selected by the account holder.', '',
-      ...items.map(entry => entry.occurred_on + ' | ' + entry.category + '\n' + entry.note + '\n')].join('\n');
+      ...items.map(entry => entry.occurred_on + ' | ' + entry.category + '\n' + entry.note + '\n'),
+      ...(visitQuestions.trim() ? ['Questions for my visit', visitQuestions.trim()] : [])].join('\n');
     const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -97,7 +100,12 @@ export default function HealthTimeline({ userId, onFollowUp }) {
           <button type="button" disabled={busy} onClick={() => remove(id)}>Delete</button>
           <button type="button" disabled={busy} onClick={() => onFollowUp(occurred_on + ' | ' + category + '\n' + note)}>Draft follow-up</button>
         </li>)}</ul>
-        <button type="button" disabled={busy || !entries.some(entry => selected.includes(entry.id))} onClick={download}>Download selected notes</button>
+        <details>
+          <summary>What should I tell my doctor?</summary>
+          <p>Choose the notes above that explain when the concern started, what has changed, and which medicines or allergies are relevant. Include any questions you want to ask.</p>
+          <label>Questions for my visit<textarea maxLength={1500} value={visitQuestions} onChange={event => setVisitQuestions(event.target.value)} /></label>
+          <button type="button" disabled={busy || !entries.some(entry => selected.includes(entry.id))} onClick={download}>Download visit summary</button>
+        </details>
       </>}
     </>}
     <p role="status">{notice}</p>

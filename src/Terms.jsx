@@ -61,10 +61,10 @@ export default function Terms() {
             <li>Guidance on which details about a symptom to share with a qualified healthcare professional</li>
             <li>Suggestions to seek professional or emergency care when reported symptoms may warrant it</li>
             <li>Health guidance in multiple languages including English, Nigerian Pidgin, Igbo, Hausa, and Yoruba</li>
-            <li>Optional web voice and video recording with audio transcription, and WhatsApp voice features, where supported. Finishing a recording sends its transcript automatically. Video images are separate from the transcript and stay on the device</li>
+            <li>Optional web voice notes and WhatsApp voice features, where supported. Finishing a web voice note sends its transcript automatically</li>
             <li>Downloadable calendar reminders for medication, wellbeing check-ins, appointments and follow-ups. Your calendar app controls the alerts. Downloading a reminder does not book an appointment or change a prescription.</li>
             <li>Supported images, PDFs, audio and text files can be attached in web chat. Storage and processing providers may limit file formats, sizes or document pages.</li>
-            <li>A voluntary web health timeline with a download of the notes you select for a care visit</li>
+            <li>A voluntary web health timeline with a care visit summary you assemble from selected notes and your own questions</li>
           </ul>
         </div>
 

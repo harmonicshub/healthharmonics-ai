@@ -6,6 +6,7 @@ import PrivacySettings from './PrivacySettings.jsx';
 import AccountDetails from './AccountDetails.jsx';
 import CareCalendar from './CareCalendar.jsx';
 import HealthTimeline from './HealthTimeline.jsx';
+import ReplyFeedback from './ReplyFeedback.jsx';
 import CareActions from './CareActions.jsx';
 import NoteRecorder, { ComposerIcon } from './NoteRecorder.jsx';
 import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
@@ -137,7 +138,7 @@ function SignIn({ onPreview }) {
         {preview && <button type="button" onClick={onPreview}>Open local UI preview</button>}
         {!auth && <p className="muted">Account sign-in is unavailable until the authentication service is connected.</p>}
         <p role="status">{notice}</p>
-        <footer><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms</Link></footer>
+        <footer><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms</Link><a href="/marvie#care">Find care</a></footer>
       </section>
     </div>
     <aside className="auth-art" aria-hidden="true"><img src={logo} alt="" /></aside>
@@ -361,8 +362,9 @@ function Workspace({ session, onLogout }) {
     }
   }
 
-  async function transcriptFor(sound, type = sound.type) {
+  async function transcriptFor(sound, type = sound.type, onProgress = () => {}) {
     return withChatUpload(sound, type, async uploadId => {
+      onProgress('Transcribing recording…');
       const response = await api('voice-transcript', { uploadId, type, language: profile.language }, session);
       return response.transcript;
     });
@@ -385,7 +387,7 @@ function Workspace({ session, onLogout }) {
     }
     pending.current = true; setBusy(true); setNotice('');
     const language = profile.language;
-    const next = [...messages, { role: 'user', content }];
+    const next = [...messages, { role: 'user', content, ...(voiceText && { voice: true }) }];
     setMessages(next);
     try {
       const request = attachmentId => api('chat', {
@@ -512,10 +514,15 @@ function Workspace({ session, onLogout }) {
           {isPreview && <p className="muted">Local preview. Replies are simulated and conversations are kept only while this page is open.</p>}
           <div className="messages" role="log" aria-live="polite">
             {!messages.length && <ChatMessage role="assistant" content="I’m MARVIE. Tell me what’s happening or ask a health question. I can explain what details matter, help you work out a next step, and point you toward professional care when needed." />}
-            {messages.map((message, i) => <ChatMessage key={i} {...message} name={avatarName} picture={picture} choice={avatarChoice} />)}
+            {messages.map((message, i) => <div key={i}>
+              <ChatMessage {...message} name={avatarName} picture={picture} choice={avatarChoice} />
+              {message.voice && <button className="transcript-edit" type="button" disabled={busy || recordingActive}
+                onClick={() => setDraft(previous => previous ? previous + '\n' + message.content.replace(/^Voice note transcript \(may contain errors\): /, '') : 'Correction to my voice note: ' + message.content.replace(/^Voice note transcript \(may contain errors\): /, ''))}>Correct transcript</button>}
+            </div>)}
             {busy && <p className="muted">MARVIE is replying…</p>}
             <div ref={tail} />
           </div>
+          {lastReply && !isPreview && <ReplyFeedback key={id + ':' + messages.length} userId={session.user.id} />}
           <p role="status">{notice}</p>
           <button className="symptom-trigger" disabled={busy || !ready} onClick={() => setPicker(!picker)}>{picker ? 'Close symptom details' : 'Mark a symptom'}</button>
           {symptom && <div className="setting-row"><span>{symptom.location} · {symptom.duration} {symptom.unit} · {symptom.intensity}/10</span><button disabled={busy} onClick={() => setSymptom(null)}>Remove</button></div>}
@@ -544,11 +551,21 @@ function Workspace({ session, onLogout }) {
                   } else throw new Error('Choose an image, PDF, text document, or supported audio file.');
                 } catch (error) { setNotice(error.message); }
               }} />
-            <button className="composer-icon composer-attach" type="button" aria-label="Attach an image, audio file or document" title="Attach a file"
-              disabled={busy || !ready || recordingActive} onClick={() => attachmentInput.current?.click()}><ComposerIcon name="attach" /></button>
-            <NoteRecorder key={voiceSession} disabled={busy || !ready} onActive={setRecordingActive} onSend={async (sound, isCurrent) => {
-              const transcript = await transcriptFor(sound);
-              if (isCurrent()) await send(null, 'Voice note transcript (may contain errors): ' + transcript);
+            <details className="composer-more">
+              <summary className="composer-icon" aria-label="More message options" title="More message options">⋯</summary>
+              <button type="button" disabled={busy || !ready || recordingActive} onClick={event => {
+                event.currentTarget.closest('details').open = false;
+                attachmentInput.current?.click();
+              }}><ComposerIcon name="attach" /> Attach a file</button>
+            </details>
+            <NoteRecorder key={voiceSession} disabled={busy || !ready} onActive={setRecordingActive}
+              onEdit={transcript => setDraft(previous => previous ? previous + '\n' + transcript : transcript)}
+              onSend={async (sound, isCurrent, progress, retry) => {
+              retry.transcript ??= await transcriptFor(sound, sound.type, progress);
+              if (isCurrent()) {
+                progress('Waiting for MARVIE’s reply…');
+                await send(null, 'Voice note transcript (may contain errors): ' + retry.transcript);
+              }
             }} />
             {!recordingActive && (draft.trim() || symptom || attachment) && <button className="composer-icon composer-send" type="submit" aria-label="Send message" title="Send message"
               disabled={busy || !ready}><ComposerIcon name="send" /></button>}

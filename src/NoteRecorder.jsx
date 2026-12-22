@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 
 const icons = {
   voice: <path d="M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zm-3 6a6 6 0 0 0 12 0m-6 6v3m-3 0h6" />,
-  video: <path d="M3 6h12v12H3zm12 4 6-4v12l-6-4" />,
   stop: <path d="M7 7h10v10H7z" />,
   attach: <path d="M9 15l7-7a3 3 0 0 0-4-4l-8 8a5 5 0 0 0 7 7l8-8m-2-4-8 8a1.4 1.4 0 0 1-2-2l7-7" />,
   send: <path d="M3 11 21 3l-8 18-2-8zm8 2 6-6" />
@@ -65,16 +64,17 @@ function RecordingMeter({ stream, runningSince, elapsed, waveform }) {
   </div>;
 }
 
-export default function NoteRecorder({ disabled, onSend, onActive }) {
-  const [mode, setMode] = useState('voice');
+export default function NoteRecorder({ disabled, onSend, onActive, onEdit }) {
   const [phase, setPhase] = useState('idle');
   const [failedNote, setFailedNote] = useState(null);
   const [notice, setNotice] = useState('');
+  const [progress, setProgress] = useState('Uploading recording…');
+  const retry = useRef({});
+  const [failedTranscript, setFailedTranscript] = useState('');
   const [meterStream, setMeterStream] = useState(null);
   const [clock, setClock] = useState({ elapsed: 0, runningSince: null });
   const active = useRef(null);
   const alive = useRef(false);
-  const video = useRef(null);
   const sendLatest = useRef(onSend);
   useEffect(() => { sendLatest.current = onSend; }, [onSend]);
   useEffect(() => {
@@ -98,27 +98,27 @@ export default function NoteRecorder({ disabled, onSend, onActive }) {
       onActive(false);
     };
   }, [onActive]);
-  useEffect(() => {
-    if (video.current && active.current?.stream) video.current.srcObject = active.current.stream;
-  }, [phase]);
 
   function remove() {
     const capture = active.current;
     active.current = null;
     capture?.stream?.getTracks().forEach(track => track.stop());
+    retry.current = {};
     setFailedNote(null);
+    setFailedTranscript('');
     setNotice('');
     setPhase('idle');
   }
 
   async function send(sound) {
+    setProgress(retry.current.transcript ? 'Waiting for MARVIE’s reply…' : 'Uploading recording…');
     setPhase('processing');
     setNotice('');
     try {
-      await sendLatest.current(sound, () => alive.current);
-      if (alive.current) setFailedNote(null);
+      await sendLatest.current(sound, () => alive.current, setProgress, retry.current);
+      if (alive.current) { setFailedNote(null); retry.current = {}; }
     } catch (error) {
-      if (alive.current) { setFailedNote(sound); setNotice(error.message); }
+      if (alive.current) { setFailedNote(sound); setFailedTranscript(retry.current.transcript || ''); setNotice(error.message); }
     } finally {
       if (alive.current) setPhase('idle');
     }
@@ -136,21 +136,20 @@ export default function NoteRecorder({ disabled, onSend, onActive }) {
     setNotice('');
     setPhase('opening');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: mode === 'video' });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (active.current !== capture) { stream.getTracks().forEach(track => track.stop()); return; }
       capture.stream = stream;
       setMeterStream(stream);
       const mimeType = ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type));
       const audio = new MediaRecorder(new MediaStream(stream.getAudioTracks()), { audioBitsPerSecond: 48000, ...(mimeType && { mimeType }) });
-      const picture = mode === 'video' ? new MediaRecorder(stream, { videoBitsPerSecond: 350000 }) : null;
       const collect = recorder => new Promise((resolve, reject) => {
         const chunks = [];
         recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
         recorder.onstop = () => resolve(new Blob(chunks, { type: (chunks[0]?.type || recorder.mimeType).split(';')[0].toLowerCase() }));
         recorder.onerror = reject;
       });
-      const result = Promise.all([collect(audio), picture ? collect(picture) : null]);
-      const recorders = picture ? [audio, picture] : [audio];
+      const result = collect(audio);
+      const recorders = [audio];
       capture.stop = () => {
         setPhase('finishing');
         recorders.forEach(recorder => { if (recorder.state !== 'inactive') recorder.stop(); });
@@ -174,7 +173,7 @@ export default function NoteRecorder({ disabled, onSend, onActive }) {
       setClock({ elapsed: 0, runningSince: performance.now() });
       setPhase('recording');
       if (document.hidden) capture.pause();
-      const [sound] = await result;
+      const sound = await result;
       if (active.current !== capture) return;
       if (!sound.size) throw new Error('Empty recording');
       active.current = null;
@@ -194,28 +193,26 @@ export default function NoteRecorder({ disabled, onSend, onActive }) {
   const paused = phase === 'paused';
   return <div className="note-recorder">
     <div className="note-buttons">
-      <button className="composer-icon note-mode" type="button"
-        aria-label={'Switch to ' + (mode === 'voice' ? 'video' : 'voice') + ' note'} disabled={disabled || phase !== 'idle' || Boolean(failedNote)}
-        onClick={() => { setMode(mode === 'voice' ? 'video' : 'voice'); setNotice(''); }}>
-        <ComposerIcon name={mode === 'voice' ? 'video' : 'voice'} />
-      </button>
-      <button className="composer-icon note-record" type="button" aria-label={recording || paused ? 'Finish and send recording' : 'Record ' + mode + ' note'}
-        title={recording || paused ? 'Finish and send' : 'Record ' + mode + ' note'} disabled={!recording && !paused && (disabled || phase !== 'idle' || Boolean(failedNote))} onClick={record}>
-        <ComposerIcon name={recording || paused ? 'stop' : mode} />
+      <button className="composer-icon note-record" type="button" aria-label={recording || paused ? 'Finish and send recording' : 'Record voice note'}
+        title={recording || paused ? 'Finish and send' : 'Record voice note'} disabled={!recording && !paused && (disabled || phase !== 'idle' || Boolean(failedNote))} onClick={record}>
+        <ComposerIcon name={recording || paused ? 'stop' : 'voice'} />
       </button>
     </div>
     {(recording || paused || notice || phase !== 'idle') && <div className="note-preview">
       {(recording || paused) && <RecordingMeter stream={meterStream} elapsed={clock.elapsed}
-        runningSince={clock.runningSince} waveform={mode === 'voice'} />}
-      {recording && mode === 'video' && <video ref={video} autoPlay muted playsInline aria-label="Camera preview" />}
-      {recording && <p role="status">Recording. Finishing sends the transcript automatically. Audio is processed by Spitch.{mode === 'video' && ' Video images stay on this device.'}</p>}
+        runningSince={clock.runningSince} waveform />}
+      {recording && <p role="status">Recording. Finishing sends the transcript automatically. Audio is processed by Spitch.</p>}
       {paused && <p role="status">Recording paused</p>}
       {paused && <button type="button" onClick={() => active.current?.resume()}>Continue recording</button>}
       {paused && <button type="button" onClick={() => { remove(); record(); }}>Restart recording</button>}
       {(recording || paused || phase === 'opening') && <button type="button" onClick={remove}>Delete recording</button>}
-      {phase === 'processing' && <p role="status">Sending note…</p>}
+      {phase === 'processing' && <p role="status">{progress}</p>}
       {notice && <p role="status">{notice}</p>}
       {failedNote && <>
+        {failedTranscript && <>
+          <p>Transcript: {failedTranscript}</p>
+          <button type="button" disabled={disabled || phase !== 'idle'} onClick={() => { onEdit(failedTranscript); remove(); }}>Edit in message field</button>
+        </>}
         <button type="button" disabled={disabled || phase !== 'idle'} onClick={() => send(failedNote)}>Retry sending</button>
         <button type="button" disabled={phase !== 'idle'} onClick={remove}>Delete recording</button>
       </>}
