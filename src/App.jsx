@@ -275,6 +275,7 @@ function Workspace({ session, onLogout }) {
   const [settings, setSettings] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const mobileMenu = useRef(null);
+  const sosDialog = useRef(null);
   useEffect(() => {
     const mobile = matchMedia('(max-width: 640px)');
     const closeOnDesktop = event => { if (!event.matches) mobileMenu.current?.close(); };
@@ -487,7 +488,22 @@ function Workspace({ session, onLogout }) {
       <div className="mobile-menu-content">
         <button className="mobile-menu-close" type="button" autoFocus onClick={() => mobileMenu.current.close()}>Close menu</button>
         {chatNavigation()}
-        <button className="mobile-menu-logout" type="button" disabled={busy} onClick={onLogout}>Log out</button>
+        <div className="sidebar-actions">
+          <button className="sidebar-sos" type="button" aria-haspopup="dialog" onClick={() => {
+            mobileMenu.current.close();
+            sosDialog.current.showModal();
+          }}>SOS</button>
+          <button className="mobile-menu-logout" type="button" disabled={busy} onClick={onLogout}>Log out</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog ref={sosDialog} className="sos-dialog" aria-labelledby="sos-title"
+      onClick={event => { if (event.target === event.currentTarget) sosDialog.current.close(); }}>
+      <div className="sos-panel">
+        <header className="section-header"><h2 id="sos-title">Emergency help</h2>
+          <button type="button" autoFocus onClick={() => sosDialog.current.close()}>Close</button>
+        </header>
+        <CareActions />
       </div>
     </dialog>
     <div className={collapsed ? 'workspace sidebar-collapsed' : 'workspace'}>
@@ -496,9 +512,13 @@ function Workspace({ session, onLogout }) {
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           onClick={() => setCollapsed(!collapsed)}><span aria-hidden="true">{collapsed ? '»' : '«'}</span></button>
         {chatNavigation('sidebar-content', collapsed)}
-        <button className="sidebar-logout" type="button" aria-label="Log out" title="Log out" disabled={busy} onClick={onLogout}>
-          {collapsed ? <span aria-hidden="true">↪</span> : 'Log out'}
-        </button>
+        <div className="sidebar-actions">
+          <button className="sidebar-sos" type="button" title="Emergency help" aria-haspopup="dialog"
+            onClick={() => sosDialog.current.showModal()}>SOS</button>
+          <button className="sidebar-logout" type="button" aria-label="Log out" title="Log out" disabled={busy} onClick={onLogout}>
+            {collapsed ? <span aria-hidden="true">↪</span> : 'Log out'}
+          </button>
+        </div>
       </aside>
       {settings ? <Settings profile={profile} session={session} onSave={saveProfile} onClearHistory={clearHistory}
         onFollowUp={note => {
@@ -510,10 +530,9 @@ function Workspace({ session, onLogout }) {
         <section className="chat">
           <div className="section-header"><h1>{greeting(profile.display_name)}</h1>
             {id && <button disabled={busy} onClick={removeChat}>Delete chat</button>}</div>
-          <CareActions urgency={lastReply?.urgency} />
           {isPreview && <p className="muted">Local preview. Replies are simulated and conversations are kept only while this page is open.</p>}
           <div className="messages" role="log" aria-live="polite">
-            {!messages.length && <ChatMessage role="assistant" content="I’m MARVIE. Tell me what’s happening or ask a health question. I can explain what details matter, help you work out a next step, and point you toward professional care when needed." />}
+            {!messages.length && <ChatMessage role="assistant" content="I’M MARVIE" />}
             {messages.map((message, i) => <div key={i}>
               <ChatMessage {...message} name={avatarName} picture={picture} choice={avatarChoice} />
               {message.voice && <button className="transcript-edit" type="button" disabled={busy || recordingActive}

@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import CareActions from './CareActions.jsx';
-import { languages } from './client.js';
 
 const questions = [
   { question: 'What guidance will I get?', answer: 'MARVIE can explain general health information, ask a focused follow-up, and suggest what to do next or when to contact a healthcare professional. A healthcare professional assesses symptoms, diagnoses conditions, and provides treatment.' },
@@ -9,12 +9,33 @@ const questions = [
   { question: 'How do I remove a saved conversation?', answer: 'Open the conversation and choose Delete chat. To clear all saved conversations, use Privacy and security in Profile and settings.' }
 ];
 
-const features = [
-  { title: 'Ask in a language you’re comfortable with', detail: 'Choose English, Nigerian Pidgin, Igbo, Yoruba, or Hausa. MARVIE uses your preference when it replies.' },
-  { title: 'Show where it hurts', detail: 'Rotate the 3D body model and tap the area you want to mark. Add how long the symptom has lasted, an intensity from 0 to 10, and any notes you want to share.' },
-  { title: 'Get a clear next step', detail: 'MARVIE uses what you share to explain why certain details matter, suggest what to watch for, and point you toward professional care when needed.' },
-  { title: 'Take MARVIE with you', detail: 'Use the website on your phone or computer. Supported browsers can install it as a web app. You can also link WhatsApp from your profile when that channel is available.' },
+const slides = [
+  { title: 'Ask in your language', detail: 'Choose English, Nigerian Pidgin, Igbo, Yoruba or Hausa. Ask a question or mark where it hurts on the 3D body picker to help describe what you’re feeling.', image: 'language', alt: 'A woman speaking into her phone at home' },
+  { title: 'Plan reminders and appointments', detail: 'Create medication or wellbeing reminders and add appointments to your own calendar. Download the event from Settings and import it into your calendar app.', image: 'reminders', alt: 'A woman planning a reminder on her phone' },
+  { title: 'Keep a private health timeline', detail: 'Track symptoms, medicines, allergies and follow-ups. Choose which notes to include in a summary you can bring to a care visit.', image: 'timeline', alt: 'A patient and clinician reviewing notes together' }
 ];
+
+function FeatureSlideshow() {
+  const [position, setPosition] = useState(0);
+  const slide = slides[position];
+  function move(offset) {
+    setPosition(current => (current + offset + slides.length) % slides.length);
+  }
+
+  return <div className="feature-slideshow" aria-roledescription="carousel" aria-label="HealthHarmonics features">
+    <article className="feature-slide" key={slide.image} aria-live="polite">
+      <img src={'/marvie-' + slide.image + '.webp'} alt={slide.alt} loading="lazy" width="320" height="640" />
+      <div><h3>{slide.title}</h3><p>{slide.detail}</p></div>
+    </article>
+    <div className="slide-controls">
+      <button type="button" aria-label="Previous feature" onClick={() => move(-1)}>←</button>
+      <div className="slide-dots">{slides.map(({ title }, index) =>
+        <button key={title} type="button" aria-label={title} aria-pressed={position === index}
+          onClick={() => setPosition(index)}><span /></button>)}</div>
+      <button type="button" aria-label="Next feature" onClick={() => move(1)}>→</button>
+    </div>
+  </div>;
+}
 
 export default function MarvieHome() {
   return <div className="marvie-home">
@@ -50,9 +71,7 @@ export default function MarvieHome() {
       <div className="marvie-feature-band">
       <section id="features" className="marvie-section">
         <h2>How MARVIE helps</h2>
-        <p>Tell MARVIE what’s happening. It can ask about details that affect the next step, explain what those details can and can’t tell you, and suggest a practical action you can take.</p>
-        <ul className="home-languages" aria-label="Supported languages">{Object.values(languages).map(language => <li key={language}>{language}</li>)}</ul>
-        <div className="marvie-features">{features.map(feature => <article key={feature.title}><h3>{feature.title}</h3><p>{feature.detail}</p></article>)}</div>
+        <FeatureSlideshow />
       </section>
 
       </div>
