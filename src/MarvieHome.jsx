@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CareActions from './CareActions.jsx';
 
@@ -17,23 +17,21 @@ const slides = [
 
 function FeatureSlideshow() {
   const [position, setPosition] = useState(0);
-  const slide = slides[position];
-  function move(offset) {
-    setPosition(current => (current + offset + slides.length) % slides.length);
-  }
+  const carousel = useRef(null);
+  useEffect(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const timer = window.setInterval(() => {
+      if (motion.matches || document.hidden || carousel.current?.matches(':hover')) return;
+      setPosition(current => (current + 1) % slides.length);
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, []);
 
-  return <div className="feature-slideshow" aria-roledescription="carousel" aria-label="HealthHarmonics features">
-    <article className="feature-slide" key={slide.image} aria-live="polite">
+  return <div ref={carousel} className="feature-slideshow" aria-roledescription="carousel" aria-label="HealthHarmonics features">
+    {slides.map((slide, index) => <article className="feature-slide" key={slide.image} data-active={position === index}>
       <img src={'/marvie-' + slide.image + '.webp'} alt={slide.alt} loading="lazy" width="320" height="640" />
       <div><h3>{slide.title}</h3><p>{slide.detail}</p></div>
-    </article>
-    <div className="slide-controls">
-      <button type="button" aria-label="Previous feature" onClick={() => move(-1)}>←</button>
-      <div className="slide-dots">{slides.map(({ title }, index) =>
-        <button key={title} type="button" aria-label={title} aria-pressed={position === index}
-          onClick={() => setPosition(index)}><span /></button>)}</div>
-      <button type="button" aria-label="Next feature" onClick={() => move(1)}>→</button>
-    </div>
+    </article>)}
   </div>;
 }
 

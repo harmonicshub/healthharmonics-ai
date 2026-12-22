@@ -302,20 +302,19 @@ form{display:grid;gap:.85rem}
 .sos-dialog::backdrop{background:#061f2bb3}
 .sos-panel{padding:1rem}
 .sos-panel .emergency{margin-top:.7rem}
-.feature-slideshow{max-width:870px;margin:1rem auto 0}
-.feature-slide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;overflow:hidden;border-radius:18px;background:#fff;border:1px solid #c8e2de;box-shadow:0 12px 36px #12384b14;animation:feature-enter .4s ease-out both}
-.feature-slide img{width:100%;height:270px;object-fit:cover;object-position:center 45%}
+.feature-slideshow{display:grid;max-width:960px;margin:1rem auto 0}
+.feature-slide{grid-area:1 / 1;visibility:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;overflow:hidden;border-radius:18px;background:#fff;border:1px solid #c8e2de;box-shadow:0 12px 36px #12384b14}
+.feature-slide[data-active=true]{visibility:visible;animation:feature-enter .4s ease-out both}
+.feature-slide img{width:100%;height:clamp(300px,36vw,380px);object-fit:cover;object-position:center 42%}
 .feature-slide>div{padding:clamp(1.1rem,4vw,2.4rem)}
 .feature-slide h3{margin:0 0 .6rem;color:#0b514e;font-size:clamp(1.3rem,3vw,2rem)}
 .feature-slide p{margin-bottom:0}
-.slide-controls,.slide-dots{display:flex;align-items:center;justify-content:center;gap:.35rem}
-.slide-controls{margin-top:.65rem}
-.slide-dots button{width:42px;padding:0;display:grid;place-items:center;background:transparent;border-color:transparent}
-.slide-dots button span{width:9px;height:9px;border-radius:100%;background:#5e857f}
-.slide-dots button[aria-pressed=true] span{width:20px;border-radius:12px;background:#00776d}
 @keyframes feature-enter{from{opacity:.4;transform:translateX(9px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:640px){
   .feature-slide{grid-template-columns:minmax(0,1fr)}
-  .feature-slide img{height:clamp(170px,54vw,260px)}
+  .feature-slide img{height:clamp(215px,68vw,325px)}
 }
-@media(prefers-reduced-motion:reduce){.feature-slide{animation:none}}
+@media(prefers-reduced-motion:reduce){
+  .feature-slideshow{gap:1rem}
+  .feature-slide,.feature-slide[data-active=true]{grid-area:auto;visibility:visible;animation:none}
+}
