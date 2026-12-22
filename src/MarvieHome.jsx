@@ -20,18 +20,23 @@ function FeatureSlideshow() {
   const carousel = useRef(null);
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const hover = window.matchMedia('(hover: hover)');
     const timer = window.setInterval(() => {
-      if (motion.matches || document.hidden || carousel.current?.matches(':hover')) return;
+      if (motion.matches || document.hidden || (hover.matches && carousel.current?.matches(':hover'))) return;
       setPosition(current => (current + 1) % slides.length);
-    }, 7000);
+    }, 5200);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [position]);
 
   return <div ref={carousel} className="feature-slideshow" aria-roledescription="carousel" aria-label="HealthHarmonics features">
     {slides.map((slide, index) => <article className="feature-slide" key={slide.image} data-active={position === index}>
       <img src={'/marvie-' + slide.image + '.webp'} alt={slide.alt} loading="lazy" width="320" height="640" />
       <div><h3>{slide.title}</h3><p>{slide.detail}</p></div>
     </article>)}
+    <div className="feature-nav">
+      <button type="button" aria-label="Previous feature" onClick={() => setPosition(current => (current + slides.length - 1) % slides.length)}>←</button>
+      <button type="button" aria-label="Next feature" onClick={() => setPosition(current => (current + 1) % slides.length)}>→</button>
+    </div>
   </div>;
 }
 
