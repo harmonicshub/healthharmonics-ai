@@ -32,15 +32,14 @@ export default function Privacy() {
         padding: "32px 24px 28px",
       }}>
         <div style={{ maxWidth: 760, margin: "0 auto" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-            <span style={{ fontSize: 28 }}>🩺</span>
-            <span style={{ color: "#6ee7b7", fontSize: 14, fontWeight: 600 }}>HealthHarmonics AI</span>
-          </div>
+          <a className="legal-brand" href="/">
+            <img src="/healthharmonics-logo.webp" alt="HealthHarmonics AI" />
+          </a>
           <h1 style={{ color: "#fff", fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
             Privacy Policy
           </h1>
           <p style={{ color: "#a7f3d0", fontSize: 13 }}>
-            Last updated: July 1, 2026 &nbsp;·&nbsp; Effective immediately
+            Last updated: December 20, 2026
           </p>
         </div>
       </div>
@@ -49,7 +48,7 @@ export default function Privacy() {
       <div style={{ maxWidth: 760, margin: "0 auto", padding: "40px 24px 80px" }}>
 
         <div className="green-box">
-          <p>✅ HealthHarmonics AI does not sell your personal data to third parties. Health conversations are used only to provide you with guidance and improve the service.</p>
+          <p>✅ HealthHarmonics AI does not sell your personal data to third parties. Your conversation history is saved to your account so you can return to it.</p>
         </div>
 
         <div className="legal-section">
@@ -85,18 +84,19 @@ export default function Privacy() {
                 <td>When you select a language</td>
               </tr>
               <tr>
-                <td><strong>Session data</strong></td>
-                <td>Conversation history within a session (30 min)</td>
+                <td><strong>Chat history</strong></td>
+                <td>Saved conversations, including symptom details that you add</td>
                 <td>Automatically during your conversation</td>
               </tr>
               <tr>
                 <td><strong>Usage data</strong></td>
-                <td>Number of messages, time of use, general location region</td>
-                <td>Automatically via server logs</td>
+                <td>Request counts and timestamps used to operate the service</td>
+                <td>Automatically when you use the service</td>
               </tr>
             </tbody>
           </table>
-          <p>We do <strong>not</strong> collect your full name, government ID, financial information, or precise GPS location unless you voluntarily provide them in a message.</p>
+          <p>If you choose to use the health timeline, we store the dates, categories and notes you enter, such as symptoms, medications, allergies, medical history and follow-ups. The timeline is separate from chat history and its contents are not automatically sent to the AI. If you draft a follow-up from a note, you can review or edit it before sending it to MARVIE.</p>
+          <p>We collect your account email, optional display name, profile picture, date of birth and gender, and notification preferences. Date of birth is used to calculate your age, and gender can set the default body model. These saved details are not automatically included in AI requests. We do not request a government ID, financial information, or device location. If you open a nearby-care link, Google Maps handles any location permissions or location information you choose to provide there. If you search by town or area, that query goes to Google Maps. The trusted-contact shortcut opens a generic WhatsApp draft and does not attach your location, symptoms or chat history.</p>
         </div>
 
         <div className="legal-section">
@@ -104,19 +104,19 @@ export default function Privacy() {
           <p>We use the information collected for the following purposes:</p>
           <ul>
             <li><strong>To provide the Service:</strong> Your messages are sent to Anthropic's Claude AI to generate health guidance responses</li>
-            <li><strong>To maintain conversation context:</strong> Session history is kept temporarily (30 minutes) so the AI can provide coherent, contextual responses</li>
-            <li><strong>To improve the Service:</strong> Anonymised usage patterns help us understand which health topics are most needed and improve our medical knowledge base</li>
+            <li><strong>To maintain conversation context:</strong> Recent messages are used to maintain context, and saved conversations appear in your account history</li>
+            <li><strong>To provide optional voice features:</strong> When you finish a web recording, its audio goes to Spitch for transcription and the transcript goes to MARVIE automatically. Unsent recordings stay on your device. Files sent for processing are uploaded temporarily to private Supabase Storage. The app attempts to delete each upload after processing, and the production cleanup job removes older uploads that remain. When you submit an attached image, PDF or text file, Anthropic receives it for that reply. MARVIE stores the attachment name and conversation rather than the image or PDF file. Attached text and audio transcripts may be saved as part of chat history. If you enable WhatsApp voice, Twilio handles incoming audio, Spitch receives voice notes for transcription and reply text for speech generation, and transcripts and replies may be saved with your chat history.</li>
+            <li><strong>To send notifications:</strong> If you enable a channel, we can send account notices through that channel</li>
             <li><strong>To ensure safety:</strong> Server logs help us detect abuse, errors, or system failures</li>
-            <li><strong>For clinical review:</strong> Anonymised conversation samples may be reviewed by our medical advisor to assess accuracy</li>
           </ul>
         </div>
 
         <div className="legal-section">
           <h2>4. How Long We Keep Your Data</h2>
           <ul>
-            <li><strong>Active session data:</strong> Deleted automatically after 30 minutes of inactivity</li>
-            <li><strong>Server logs:</strong> Retained for up to 30 days for security and debugging purposes</li>
-            <li><strong>Anonymised usage statistics:</strong> Retained indefinitely for service improvement</li>
+            <li><strong>Chat history:</strong> Saved to your account until you delete it or request account deletion</li>
+            <li><strong>Health timeline:</strong> Entries are stored in your account until you delete them or your account is deleted. Clearing chat history does not clear the timeline. Downloaded or shared copies remain with whoever has them.</li>
+            <li><strong>Generated WhatsApp audio:</strong> MARVIE stores it in a private bucket and gives Twilio a link valid for five minutes. The configured production cleanup job removes expired files on a daily schedule. Preview test files are cleaned up separately.</li>
             <li><strong>WhatsApp message data:</strong> Subject to Twilio's and Meta's data retention policies</li>
           </ul>
         </div>
@@ -140,18 +140,28 @@ export default function Privacy() {
               </tr>
               <tr>
                 <td><strong>Twilio</strong></td>
-                <td>WhatsApp message delivery</td>
+                <td>WhatsApp and SMS delivery</td>
                 <td>Your phone number and message content</td>
               </tr>
               <tr>
-                <td><strong>Render</strong></td>
-                <td>Server hosting</td>
-                <td>Server logs (IP address, timestamps)</td>
+                <td><strong>Supabase</strong></td>
+                <td>Authentication and account storage</td>
+                <td>Account details, preferences, saved chat history, timeline notes and generated WhatsApp audio</td>
+              </tr>
+              <tr>
+                <td><strong>Spitch</strong></td>
+                <td>Optional WhatsApp transcription and spoken replies</td>
+                <td>Voice notes, language selection, and reply text needed to generate audio</td>
               </tr>
               <tr>
                 <td><strong>Vercel</strong></td>
                 <td>Website hosting</td>
-                <td>Anonymous browser and usage data</td>
+                <td>Requests to the web app and its API</td>
+              </tr>
+              <tr>
+                <td><strong>Resend and browser push providers</strong></td>
+                <td>Optional notification delivery</td>
+                <td>Email address or browser subscription data and generic notification content</td>
               </tr>
             </tbody>
           </table>
@@ -162,9 +172,8 @@ export default function Privacy() {
           <h2>6. Sensitive Health Information</h2>
           <p>We recognise that health information is particularly sensitive. We take the following precautions:</p>
           <ul>
-            <li>Health conversations are not linked to your identity beyond your phone number</li>
-            <li>Conversation content is not shared with employers, insurers, government agencies, or family members</li>
-            <li>Clinical reviewers who access sample conversations do so under strict confidentiality agreements</li>
+            <li>Saved conversations are associated with your signed-in account. Linking WhatsApp associates that number with your account</li>
+            <li>Avoid including identifying information about yourself or other people in your messages</li>
             <li>We do not use your health data for targeted advertising</li>
           </ul>
         </div>
@@ -190,7 +199,10 @@ export default function Privacy() {
             <li><strong>Right to opt out:</strong> You can stop using the Service at any time by simply not messaging the WhatsApp number</li>
             <li><strong>Right to correction:</strong> If you believe we hold inaccurate data about you, you can request correction</li>
           </ul>
-          <p>To exercise any of these rights, contact us via the HealthHarmonics AI WhatsApp channel or email.</p>
+          <p>In Settings, you can edit or delete individual timeline entries and download only the entries you select. Send <strong>VOICE OFF</strong> in WhatsApp to stop future voice processing for your linked account. This does not delete earlier chats, audio already delivered, or copies held by WhatsApp, Twilio or a recipient.</p>
+          <p>Calendar reminders are created on your device. MARVIE does not store the schedule. Once you import a file, your chosen calendar app handles the event and any alerts under its own settings.</p>
+          <p>If you send reply feedback, we store your account identifier, the selected reason and submission time. The feedback record contains no chat text or recording. Questions you add to a visit summary stay in the page and in the file you choose to download.</p>
+          <p>To exercise any of these rights, contact us at admin@harmonicshub.com.ng.</p>
         </div>
 
         <div className="legal-section">
@@ -212,7 +224,7 @@ export default function Privacy() {
 
         <div className="legal-section">
           <h2>11. Changes to This Policy</h2>
-          <p>We may update this Privacy Policy from time to time to reflect changes in our practices or applicable law. We will post the updated policy on our website with a new "Last updated" date. Continued use of the Service after changes constitutes acceptance of the updated policy.</p>
+          <p>We may update this Privacy Policy from time to time to reflect changes in our practices or applicable law. We will post the updated policy on our website with a new "Last updated" date.</p>
         </div>
 
         <div className="legal-section">
@@ -220,7 +232,7 @@ export default function Privacy() {
           <p>If you have questions, concerns, or requests regarding this Privacy Policy or your personal data, contact us:</p>
           <p>
             <strong>Harmonics Hub and Technologies</strong><br />
-            Aba, Abia State, Nigeria<br />
+            <a href="mailto:admin@harmonicshub.com.ng">admin@harmonicshub.com.ng</a><br />
             WhatsApp: via the HealthHarmonics AI channel<br />
             Subject line: "Privacy Request"
           </p>
