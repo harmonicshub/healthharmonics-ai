@@ -200,7 +200,8 @@ form{display:grid;gap:.85rem}
 .marvie-about>div{padding:clamp(1rem,3vw,1.5rem);border:1px solid #5d7d80;border-radius:15px;background:#1a3d4b}
 .marvie-about h2,.marvie-about p{color:#f2f9f8}
 .marvie-about a{color:#a5f1df}
-.marvie-questions{border-top:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start;gap:1rem}
+.marvie-footer-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(1.25rem,4vw,3rem)}
+.marvie-footer-resources #care{scroll-margin-top:60px}
 .questions-list{display:grid;gap:.65rem}
 .questions-list details{background:#edf7f4;border:1px solid #c3ded7;border-radius:12px;padding:.8rem 1rem}
 .questions-list summary{cursor:pointer;font-weight:650}
@@ -208,7 +209,7 @@ form{display:grid;gap:.85rem}
 .questions-list details p{margin:.65rem 0 0}
 .marvie-footer{background:#e6f3f1}
 @media(hover:hover){.marvie-features article:hover{transform:translateY(-4px);box-shadow:0 10px 25px #12384b20}}
-@media(max-width:720px){.marvie-questions{grid-template-columns:minmax(0,1fr)}.chat::before{background-position:37% 43%}}
+@media(max-width:720px){.marvie-footer-resources{grid-template-columns:minmax(0,1fr)}.chat::before{background-position:37% 43%}}
 @media(prefers-reduced-motion:reduce){.auth-form-side::before,.chat::before{animation:none}.marvie-features article{transition:none}.marvie-features article:hover{transform:none}}
 
 .settings-open{height:100dvh}

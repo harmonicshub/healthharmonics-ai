@@ -73,20 +73,24 @@ export default function MarvieHome() {
       </section>
 
       </div>
-      <section id="care" className="marvie-section">
-        <h2>Emergency help and nearby care</h2>
-        <CareActions />
-      </section>
-      <section className="marvie-section marvie-questions" aria-labelledby="marvie-questions">
-        <h2 id="marvie-questions">Common questions</h2>
-        <div className="questions-list">{questions.map(({ question, answer }) =>
-          <details key={question}><summary>{question}</summary><p>{answer}</p></details>
-        )}</div>
-      </section>
     </main>
-    <footer className="marvie-footer">
-      <span>HealthHarmonics AI · Harmonics Hub and Technologies</span>
-      <nav aria-label="Legal"><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms</Link></nav>
+    <footer>
+      <div className="marvie-section marvie-footer-resources">
+        <section id="care" aria-labelledby="marvie-care-title">
+          <h2 id="marvie-care-title">Find care</h2>
+          <CareActions />
+        </section>
+        <section aria-labelledby="marvie-questions">
+          <h2 id="marvie-questions">Common questions</h2>
+          <div className="questions-list">{questions.map(({ question, answer }) =>
+            <details key={question}><summary>{question}</summary><p>{answer}</p></details>
+          )}</div>
+        </section>
+      </div>
+      <div className="marvie-footer">
+        <span>HealthHarmonics AI · Harmonics Hub and Technologies</span>
+        <nav aria-label="Legal"><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms</Link></nav>
+      </div>
     </footer>
   </div>;
 }
