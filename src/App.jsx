@@ -6,7 +6,6 @@ import PrivacySettings from './PrivacySettings.jsx';
 import AccountDetails from './AccountDetails.jsx';
 import CareCalendar from './CareCalendar.jsx';
 import HealthTimeline from './HealthTimeline.jsx';
-import ReplyFeedback from './ReplyFeedback.jsx';
 import CareActions from './CareActions.jsx';
 import NoteRecorder, { ComposerIcon } from './NoteRecorder.jsx';
 import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
@@ -453,7 +452,6 @@ function Workspace({ session, onLogout }) {
   const avatarChoice = isPreview ? previewAvatar : metadata.hh_avatar;
   const accountDetails = isPreview ? previewDetails : { dateOfBirth: metadata.hh_date_of_birth, gender: metadata.hh_gender };
   const bodyDefault = ['male', 'female'].includes(accountDetails.gender) ? accountDetails.gender : '';
-  const lastReply = messages.findLast(message => message.role === 'assistant');
 
   async function saveAccountDetails({ dateOfBirth, gender }) {
     if (isPreview) setPreviewDetails({ dateOfBirth, gender });
@@ -554,7 +552,6 @@ function Workspace({ session, onLogout }) {
             {busy && <p className="muted">MARVIE is replying…</p>}
             <div ref={tail} />
           </div>
-          {lastReply && !isPreview && <ReplyFeedback key={id + ':' + messages.length} userId={session.user.id} />}
           <p role="status">{notice}</p>
           <button className="symptom-trigger" disabled={busy || !ready} onClick={() => setPicker(!picker)}>{picker ? 'Close symptom details' : 'Mark a symptom'}</button>
           {symptom && <div className="setting-row"><span>{symptom.location} · {symptom.duration} {symptom.unit} · {symptom.intensity}/10</span><button disabled={busy} onClick={() => setSymptom(null)}>Remove</button></div>}
