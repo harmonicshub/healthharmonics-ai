@@ -15,7 +15,8 @@ export default async function handler(req, res) {
     if (linked.error) throw linked.error;
     if (action === 'status' || linked.data) return json(res, 200, { linked: Boolean(linked.data) });
 
-    const phone = process.env.WHATSAPP_NUMBER;
+    // Verified business sender; set here so an outdated WHATSAPP_NUMBER cannot override it.
+    const phone = '+2349031840301';
     if (!/^\+[1-9]\d{7,14}$/.test(phone || '') || !process.env.TWILIO_WHATSAPP_WEBHOOK_URL) {
       return json(res, 503, { error: 'WhatsApp linking is not configured.' });
     }
