@@ -1,5 +1,6 @@
 import twilio from 'twilio';
 import { database } from '../server/accounts.js';
+import { guestReply } from '../server/whatsapp-guest.js';
 import { languages, replyTo } from '../server/chat.js';
 import { spokenReply, transcribeVoice, voiceConfig } from '../server/whatsapp-voice.js';
 import { hashCode } from './whatsapp-link.js';
@@ -23,7 +24,7 @@ export default async function handler(req, res) {
   const phone = typeof payload.From === 'string' ? payload.From.match(/^whatsapp:(\+[1-9]\d{7,14})$/)?.[1] : null;
   let text = typeof payload.Body === 'string' ? payload.Body.trim() : '';
   const sid = payload.MessageSid;
-  if (!phone || typeof sid !== 'string' || !/^SM[a-f0-9]{32}$/i.test(sid)) return res.status(400).end();
+  if (!phone || typeof sid !== 'string' || !/^(?:SM|MM)[a-f0-9]{32}$/i.test(sid)) return res.status(400).end();
   if (!Number(payload.NumMedia) && /^(?:SOS|EMERGENCY)$/i.test(text)) {
     return respond(res, 'If this is an emergency in Nigeria, call 112 now using your phone. Elsewhere, call your local emergency number. Do not wait for a chat reply. No emergency call or alert has been sent.');
   }
@@ -36,6 +37,7 @@ export default async function handler(req, res) {
     if (code) {
       const { data, error } = await db.rpc('hh_consume_link', { p_hash: hashCode(code.toLowerCase()), p_phone: phone });
       if (error) throw error;
+      if (data) await db.from('hh_guests').delete().eq('phone', phone);
       return respond(res, data ? 'Your account is linked. Ask MARVIE a health question here. MARVIE can share general health information, suggest next steps, and point you toward professional care. Send HELP for chat options. For an emergency in Nigeria, call 112.' :
         'This code could not be used. Open Profile and settings on the web to link your account.');
     }
@@ -46,7 +48,10 @@ export default async function handler(req, res) {
     }
     const linked = await db.from('hh_whatsapp').select('user_id,chat_id').eq('phone', phone).maybeSingle();
     if (linked.error) throw linked.error;
-    if (!linked.data) return respond(res, 'Sign in on the HealthHarmonics AI website and use Link WhatsApp in Profile and settings.');
+    if (!linked.data) {
+      const origin = new URL(process.env.MARVIE_WEB_ORIGIN || TWILIO_WHATSAPP_WEBHOOK_URL).origin;
+      return respond(res, await guestReply({ db, phone, text, hasMedia: Number(payload.NumMedia) > 0, origin }));
+    }
     const account = linked.data;
     const preferences = await db.from('hh_whatsapp').select('voice_enabled,reply_language').eq('phone', phone).eq('user_id', account.user_id).maybeSingle();
     if (preferences.error && preferences.error.code !== '42703') throw preferences.error;

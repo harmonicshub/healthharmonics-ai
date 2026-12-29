@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/body", "destination": "/index.html" },
     { "source": "/marvie", "destination": "/index.html" },
     { "source": "/terms", "destination": "/index.html" },
     { "source": "/privacy", "destination": "/index.html" }

@@ -40,7 +40,7 @@ function disposeModel(model) {
   });
 }
 
-export default function BodyPicker({ onAdd, onClose, modelType, onModelChange }) {
+export default function BodyPicker({ onAdd, onClose, modelType, onModelChange, addLabel = 'Add to chat' }) {
   const canvas = useRef(null);
   const controls = useRef(null);
   const [location, setLocation] = useState('');
@@ -233,7 +233,7 @@ export default function BodyPicker({ onAdd, onClose, modelType, onModelChange })
       </select></div>
       {intensity !== '' && <input aria-label="Adjust pain intensity" type="range" min="0" max="10" value={intensity} onChange={event => setIntensity(event.target.value)} />}
       <label>Notes (optional)<textarea maxLength={500} value={notes} onChange={event => setNotes(event.target.value)} /></label>
-      <button className="primary">Add to chat</button>
+      <button className="primary">{addLabel}</button>
     </form>
   </section>;
 }

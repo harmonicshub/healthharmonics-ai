@@ -115,6 +115,7 @@ export default function Privacy() {
           <h2>4. How Long We Keep Your Data</h2>
           <ul>
             <li><strong>Chat history:</strong> Saved to your account until you delete it or request account deletion</li>
+            <li><strong>WhatsApp guest chat (no account):</strong> If you reply YES, we store your number, reply language, daily message count and up to your last ten messages. Chat text older than 24 hours is no longer used and is cleared the next time the guest service is used. Send <strong>DELETE</strong> to erase it at once; your number, language and message count remain until you ask us to delete them.</li>
             <li><strong>Health timeline:</strong> Entries are stored in your account until you delete them or your account is deleted. Clearing chat history does not clear the timeline. Downloaded or shared copies remain with whoever has them.</li>
             <li><strong>Generated WhatsApp audio:</strong> MARVIE stores it in a private bucket and gives Twilio a link valid for five minutes. The configured production cleanup job removes expired files on a daily schedule. Preview test files are cleaned up separately.</li>
             <li><strong>WhatsApp message data:</strong> Subject to Twilio's and Meta's data retention policies</li>
