@@ -5,9 +5,22 @@ import { languages, replyTo } from '../server/chat.js';
 import { spokenReply, transcribeVoice, voiceConfig } from '../server/whatsapp-voice.js';
 import { hashCode } from './whatsapp-link.js';
 
+// Twilio rejects a WhatsApp message body over 1,600 characters, so send long replies in parts.
+export function parts(text, limit = 1500) {
+  const out = [];
+  let rest = text;
+  while (rest.length > limit) {
+    const breaks = [rest.lastIndexOf('\n', limit), rest.lastIndexOf(' ', limit)];
+    const cut = breaks.find(index => index > limit / 2) ?? limit;
+    out.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  return [...out, rest];
+}
+
 function respond(res, message, audioUrl) {
   const twiml = new twilio.twiml.MessagingResponse();
-  if (message) twiml.message(message);
+  if (message) for (const part of parts(message)) twiml.message(part);
   if (audioUrl) twiml.message().media(audioUrl);
   return res.status(200).setHeader('Content-Type', 'text/xml; charset=utf-8').end(twiml.toString());
 }
