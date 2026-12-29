@@ -10,9 +10,11 @@ label{display:grid;gap:.35rem;font-weight:600}
 input:not([type=checkbox],[type=range]),select,textarea{min-width:0;width:100%;padding:.65rem .75rem;border:1px solid #aebec4;border-radius:8px;background:white;color:var(--ink)}
 textarea{resize:vertical}
 form{display:grid;gap:.85rem}
-.splash{min-height:100dvh;display:grid;place-items:center}
-.splash img{width:min(64vw,460px);animation:intro 1.65s ease both}
-@keyframes intro{from{transform:scale(.75);opacity:.7}to{transform:scale(1.1);opacity:1}}
+.splash{height:100dvh;overflow:hidden;display:grid;place-items:center}
+.splash img{width:min(64vw,460px);animation:intro 2.25s ease-in both}
+.marvie-home{animation:home-in .5s ease-out backwards}
+@keyframes home-in{from{opacity:0;transform:scale(.97)}}
+@keyframes intro{0%{transform:scale(.6);opacity:0}30%,60%{transform:scale(1);opacity:1}100%{transform:scale(7);opacity:0}}
 .auth-layout{min-height:100dvh;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#082d37}
 .auth-form-side{display:grid;min-width:0;padding:clamp(.5rem,2dvh,1.25rem) clamp(.65rem,3vw,2rem);position:relative;isolation:isolate;overflow:hidden;background:#082d37}
 .auth-panel{width:min(100%,480px);margin:auto;padding:clamp(.75rem,2.4dvh,1.5rem) clamp(.85rem,3vw,1.75rem);display:grid;gap:clamp(.4rem,1dvh,.75rem);background:#fafcfb;border:1px solid #d8e9e6;border-radius:20px;box-shadow:0 20px 65px #041d2a66}
@@ -90,7 +92,7 @@ form{display:grid;gap:.85rem}
 .chat-note{margin:0;font-size:.8rem}
 @media(max-width:1000px){.chat-layout.picker-open{grid-template-columns:minmax(0,1fr)}.picker-open .symptom{grid-row:1;border-left:0;border-bottom:1px solid var(--line)}}
 @media(max-width:640px){.workspace{grid-template-columns:minmax(0,1fr)}.history{border-right:0;border-bottom:1px solid var(--line);max-height:145px;overflow:auto}.app-header{padding:.2rem .6rem}.app-header button{font-size:.77rem;padding:.35rem}.brand{width:126px}.chat,.symptom,.settings{padding:1rem}}
-@media(prefers-reduced-motion:reduce){.splash img{animation:none}}
+@media(prefers-reduced-motion:reduce){.splash img,.marvie-home{animation:none}}
 .legal-brand{display:block;width:190px;max-width:100%;background:#fff;border-radius:12px;margin-bottom:16px}
 .legal-brand img{width:100%;height:auto}
 .privacy-settings{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line)}

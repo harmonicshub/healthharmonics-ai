@@ -10,6 +10,8 @@ import CareActions from './CareActions.jsx';
 import NoteRecorder, { ComposerIcon } from './NoteRecorder.jsx';
 import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
 import './App.css';
+import MarvieHome from './MarvieHome.jsx';
+import { useLocation } from 'react-router-dom';
 import ChatList from './ChatList.jsx';
 import { prepareMedia } from './media.js';
 
@@ -669,6 +671,9 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(Boolean(auth));
   const [splash, setSplash] = useState(() => !sessionStorage.getItem('hh_intro'));
+  // Visitors see the homepage; sign-in appears only when they ask for it.
+  const query = new URLSearchParams(useLocation().search);
+  const wantsSignIn = query.has('mode') || query.has('pilot') || query.has('body');
   useEffect(() => {
     const intro = setTimeout(() => { sessionStorage.setItem('hh_intro', '1'); setSplash(false); },
       matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2250);
@@ -691,6 +696,6 @@ export default function App() {
     <InstallBanner />
     {session
       ? <Workspace key={session.user.id} session={session} onLogout={logout} />
-      : <SignIn onPreview={() => setSession(previewSession)} />}
+      : wantsSignIn ? <SignIn onPreview={() => setSession(previewSession)} /> : <MarvieHome />}
   </>;
 }

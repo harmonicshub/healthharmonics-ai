@@ -44,7 +44,7 @@ export default function MarvieHome() {
   return <div className="marvie-home">
     <header className="marvie-home-nav">
       <Link to="/marvie" className="brand"><img src="/healthharmonics-header-logo.webp" alt="HealthHarmonics AI home" /></Link>
-      <nav aria-label="Homepage navigation"><a href="#features">Features</a><a href="#about">About</a><a href="#care">Find care</a><Link className="home-action" to="/">Open chat</Link></nav>
+      <nav aria-label="Homepage navigation"><a href="#features">Features</a><a href="#about">About</a><a href="#care">Find care</a><Link className="home-action" to="/?mode=login">Open chat</Link></nav>
     </header>
     <main>
       <div className="marvie-hero-band">
@@ -52,7 +52,7 @@ export default function MarvieHome() {
         <div>
           <h1>Your health. Your language. Your next step.</h1>
           <p>Ask a health question in English, Nigerian Pidgin, Igbo, Yoruba or Hausa and get help deciding what to do next. Start on the web or link WhatsApp from Settings when available.</p>
-          <div className="home-actions"><Link className="home-action" to="/">Open MARVIE</Link><Link className="home-link" to="/?mode=signup">Create an account</Link></div>
+          <div className="home-actions"><Link className="home-action" to="/?mode=login">Open MARVIE</Link><Link className="home-link" to="/?mode=signup">Create an account</Link></div>
         </div>
         <div className="marvie-example" aria-label="Example health guidance conversation">
           <div className="example-header"><img src="/icon-192.png" alt="" /> <strong>MARVIE</strong></div>
