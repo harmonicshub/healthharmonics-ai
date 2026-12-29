@@ -10,6 +10,7 @@ import CareActions from './CareActions.jsx';
 import NoteRecorder, { ComposerIcon } from './NoteRecorder.jsx';
 import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
 import './App.css';
+import ChatList from './ChatList.jsx';
 import { prepareMedia } from './media.js';
 
 const BodyPicker = lazy(() => import('./BodyPicker.jsx'));
@@ -314,7 +315,7 @@ function Workspace({ session, onLogout }) {
     let active = true;
     Promise.all([
       auth.from('hh_profiles').select('display_name,language,notifications').maybeSingle(),
-      auth.from('hh_chats').select('id,title,messages,updated_at').order('updated_at', { ascending: false }).limit(50)
+      auth.from('hh_chats').select('*').order('updated_at', { ascending: false }).limit(50)
     ]).then(async ([person, history]) => {
       if (!active) return;
       if (person.error || history.error) setNotice('Some account data could not be loaded. Please reload to retry.');
@@ -350,6 +351,17 @@ function Workspace({ session, onLogout }) {
     setAttachment(null);
     setSettings(false); setPicker(false); setId(chat?.id ?? null);
     setMessages(chat?.messages ?? []); setDraft(''); setSymptom(null); setNotice('');
+    if (chat?.unread) changeChats([[chat.id, { unread: false }]]);
+  }
+  async function changeChats(changes) {
+    const before = chats;
+    setChats(previous => previous.map(chat => ({ ...chat, ...Object.fromEntries(changes)[chat.id] })));
+    if (isPreview) return;
+    const results = await Promise.all(changes.map(([chatId, change]) => auth.from('hh_chats').update(change).eq('id', chatId)));
+    if (results.some(result => result.error)) {
+      setChats(before);
+      setNotice('That change could not be saved. Please try again.');
+    }
   }
   async function saveProfile(next) {
     if (!isPreview) {
@@ -418,26 +430,30 @@ function Workspace({ session, onLogout }) {
       if (!voiceText) { setDraft(''); setSymptom(null); setAttachment(null); }
       // Keep only the small preview in history; the full file is not stored.
       const stored = complete.slice(-100).map(message => message.media ? { ...message, media: { ...message.media, url: undefined } } : message);
-      const chat = { id: id || crypto.randomUUID(), title: complete[0].content.slice(0, 66), messages: stored, updated_at: new Date().toISOString() };
+      const existing = chats.find(item => item.id === id);
+      const chat = { id: id || crypto.randomUUID(), title: existing?.title ?? complete[0].content.slice(0, 66), messages: stored, updated_at: new Date().toISOString() };
       if (!isPreview) {
         const { error } = await auth.from('hh_chats').upsert({ ...chat, user_id: session.user.id });
         if (error) { setNotice('Reply received, but this conversation could not be saved.'); return; }
       }
       setId(chat.id);
-      setChats(previous => [chat, ...previous.filter(item => item.id !== chat.id)].slice(0, 50));
+      // A chat with a new message returns to the top of its group.
+      if (!isPreview && existing?.sort_key != null) await auth.from('hh_chats').update({ sort_key: null }).eq('id', chat.id);
+      setChats(previous => [{ ...existing, ...chat, sort_key: null, unread: false }, ...previous.filter(item => item.id !== chat.id)].slice(0, 50));
     } catch (error) {
       setMessages(messages);
       if (voiceText) throw error;
       setNotice(error.message);
     } finally { pending.current = false; setBusy(false); }
   }
-  async function removeChat() {
-    if (!id || !window.confirm('Delete this conversation from your account?')) return;
+  async function removeChat(chatId = id) {
+    if (!chatId || !window.confirm('Delete this conversation from your account?')) return;
     if (!isPreview) {
-      const { error } = await auth.from('hh_chats').delete().eq('id', id);
+      const { error } = await auth.from('hh_chats').delete().eq('id', chatId);
       if (error) { setNotice('Could not delete this conversation.'); return; }
     }
-    setChats(previous => previous.filter(item => item.id !== id)); openChat(null);
+    setChats(previous => previous.filter(item => item.id !== chatId));
+    if (chatId === id) openChat(null);
   }
   async function clearHistory() {
     if (!isPreview) {
@@ -476,8 +492,8 @@ function Workspace({ session, onLogout }) {
     }
     return <div id={contentId} className="sidebar-content" hidden={hidden}>
       <button className="primary" disabled={busy || !ready} onClick={() => selectChat(null)}>New chat</button>
-      <h2>Chat history</h2>{!chats.length && <p className="muted">No saved conversations yet.</p>}
-      {chats.map(chat => <button key={chat.id} disabled={busy} aria-current={chat.id === id ? 'true' : undefined} onClick={() => selectChat(chat)}>{chat.title}</button>)}
+      <h2>Chat history</h2>
+      <ChatList chats={chats} activeId={id} busy={busy} onOpen={selectChat} onChange={changeChats} onDelete={removeChat} />
     </div>;
   }
 
@@ -540,7 +556,7 @@ function Workspace({ session, onLogout }) {
         accountDetails={accountDetails} onSaveAccountDetails={saveAccountDetails} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
         <section className="chat">
           <div className="section-header"><h1>{greeting(profile.display_name)}</h1>
-            {id && <button disabled={busy} onClick={removeChat}>Delete chat</button>}</div>
+            {id && <button disabled={busy} onClick={() => removeChat()}>Delete chat</button>}</div>
           {isPreview && <p className="muted">Local preview. Replies are simulated and conversations are kept only while this page is open.</p>}
           <div className="messages" role="log" aria-live="polite">
             {!messages.length && <ChatMessage role="assistant" content="I’M MARVIE" />}
