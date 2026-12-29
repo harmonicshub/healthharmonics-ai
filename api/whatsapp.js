@@ -1,6 +1,7 @@
 import twilio from 'twilio';
 import { database } from '../server/accounts.js';
 import { guestReply } from '../server/whatsapp-guest.js';
+import { mediaType, readMedia, unsupportedMedia } from '../server/whatsapp-media.js';
 import { languages, replyTo } from '../server/chat.js';
 import { spokenReply, transcribeVoice, voiceConfig } from '../server/whatsapp-voice.js';
 import { hashCode } from './whatsapp-link.js';
@@ -63,7 +64,7 @@ export default async function handler(req, res) {
     if (linked.error) throw linked.error;
     if (!linked.data) {
       const origin = new URL(process.env.MARVIE_WEB_ORIGIN || TWILIO_WHATSAPP_WEBHOOK_URL).origin;
-      return respond(res, await guestReply({ db, phone, text, hasMedia: Number(payload.NumMedia) > 0, origin }));
+      return respond(res, await guestReply({ db, phone, text, payload, origin }));
     }
     const account = linked.data;
     const preferences = await db.from('hh_whatsapp').select('voice_enabled,reply_language').eq('phone', phone).eq('user_id', account.user_id).maybeSingle();
@@ -91,9 +92,10 @@ export default async function handler(req, res) {
       const update = await db.from('hh_whatsapp').update({ voice_enabled: enabled }).eq('phone', phone).eq('user_id', account.user_id);
       return respond(res, update.error ? 'Voice settings are temporarily unavailable.' : enabled ? 'Voice is on for configured languages. Send a short voice note or type a message. Send VOICE OFF any time.' : 'Voice is off. Replies will be sent as text.');
     }
-    if (hasMedia && (!voiceEnabled || Number(payload.NumMedia) !== 1)) {
-      return respond(res, voiceEnabled ? 'Please send one short audio note at a time.' : 'Send VOICE to learn how to enable voice notes, or send a text message.');
-    }
+    const isAudio = hasMedia && mediaType(payload).startsWith('audio/');
+    if (hasMedia && Number(payload.NumMedia) !== 1) return respond(res, 'Please send one file at a time.');
+    if (isAudio && !voiceEnabled) return respond(res, 'Send VOICE to learn how to enable voice notes, or send a text message.');
+    if (hasMedia && text.length > 2500) return respond(res, 'Please keep the caption under 2,500 characters.');
     if (!hasMedia && (!text || text.length > 2500)) return respond(res, 'Please send a text message under 2,500 characters.');
     const quota = await db.rpc('hh_allow_chat', { p_user: account.user_id });
     if (quota.error) throw quota.error;
@@ -103,7 +105,16 @@ export default async function handler(req, res) {
     const language = replyLanguage || (Object.hasOwn(languages, profile.data?.language) ? profile.data.language : 'en');
     const config = voiceEnabled ? voiceConfig(language) : null;
     const deadline = AbortSignal.timeout(11_000);
-    if (hasMedia) {
+    let media = null;
+    if (hasMedia && !isAudio) {
+      try {
+        media = await readMedia(payload, text, deadline);
+      } catch {
+        return respond(res, unsupportedMedia + ' Large files may not go through.');
+      }
+      text = media.record;
+    }
+    if (isAudio) {
       if (!config) return respond(res, 'Voice is unavailable for your current language. You can still type in that language or send LANGUAGE to switch.');
       try {
         text = await transcribeVoice(payload, config, deadline);
@@ -119,9 +130,9 @@ export default async function handler(req, res) {
         ['user', 'assistant'].includes(item.role) && typeof item.content === 'string')
         .slice(-10).map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
     }
-    const question = hasMedia ? 'Voice transcript (may contain errors): ' + text : text;
+    const question = isAudio ? 'Voice transcript (may contain errors): ' + text : media?.content ?? text;
     const { reply: answer, urgency } = await replyTo([...history, { role: 'user', content: question }], language, { signal: deadline });
-    const visibleReply = hasMedia ? answer + '\n\nI heard: ' + text + '\nIf I misheard a detail, please correct it.' : answer;
+    const visibleReply = isAudio ? answer + '\n\nI heard: ' + text + '\nIf I misheard a detail, please correct it.' : answer;
     const saved = await db.rpc('hh_save_whatsapp_exchange', {
       p_phone: phone, p_user: account.user_id, p_question: text, p_answer: answer
     });

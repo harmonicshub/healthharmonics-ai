@@ -11,6 +11,7 @@ import CareActions from './CareActions.jsx';
 import NoteRecorder, { ComposerIcon } from './NoteRecorder.jsx';
 import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
 import './App.css';
+import { prepareMedia } from './media.js';
 
 const BodyPicker = lazy(() => import('./BodyPicker.jsx'));
 const defaults = { display_name: '', language: 'en', notifications: {} };
@@ -35,11 +36,20 @@ function Avatar({ name, image, choice, assistant = false }) {
   </span>;
 }
 
-function ChatMessage({ role, content, name, picture, choice }) {
+function MediaPreview({ media }) {
+  const { kind, name, thumb, url } = media;
+  if (thumb) return <img className="chat-media" src={url || thumb} alt={name} />;
+  const label = kind === 'pdf' ? 'PDF' : 'Text';
+  return url ? <a className="chat-file" href={url} target="_blank" rel="noopener noreferrer"><strong>{label}</strong> {name}</a>
+    : <span className="chat-file"><strong>{label}</strong> {name}</span>;
+}
+
+function ChatMessage({ role, content, name, picture, choice, media }) {
   const assistant = role === 'assistant';
+  const text = media ? content.replace('Attachment: ' + media.name, '').trim() : content;
   return <div className={'message-row ' + (assistant ? 'assistant-row' : 'user-row')}>
     <Avatar name={name} image={picture} choice={choice} assistant={assistant} />
-    <p className={'message ' + (assistant ? 'assistant' : 'user')}><span className="sr-only">{assistant ? 'MARVIE: ' : 'You: '}</span>{content}</p>
+    <p className={'message ' + (assistant ? 'assistant' : 'user')}><span className="sr-only">{assistant ? 'MARVIE: ' : 'You: '}</span>{media && <MediaPreview media={media} />}{text}</p>
   </div>;
 }
 
@@ -388,14 +398,15 @@ function Workspace({ session, onLogout }) {
     }
     pending.current = true; setBusy(true); setNotice('');
     const language = profile.language;
-    const next = [...messages, { role: 'user', content, ...(voiceText && { voice: true }) }];
+    const media = attached && { kind: attached.kind, name: attached.name, thumb: attached.thumb, url: attached.url };
+    const next = [...messages, { role: 'user', content, ...(voiceText && { voice: true }), ...(media && { media }) }];
     setMessages(next);
     try {
       const request = attachmentId => api('chat', {
         language,
-        messages: next.slice(-11).map((message, index, recent) => ({
-          ...message,
-          content: index === recent.length - 1 ? message.content : message.content.slice(-4000)
+        messages: next.slice(-11).map(({ role, content }, index, recent) => ({
+          role,
+          content: index === recent.length - 1 ? content : content.slice(-4000)
         })),
         voiceNote: Boolean(voiceText),
         attachment: attachmentId ? { uploadId: attachmentId, type: attached.type } : undefined
@@ -406,7 +417,9 @@ function Workspace({ session, onLogout }) {
       const complete = [...next, { role: 'assistant', content: result.reply, urgency: result.urgency ?? null, language: isPreview ? 'en' : language }];
       setMessages(complete);
       if (!voiceText) { setDraft(''); setSymptom(null); setAttachment(null); }
-      const chat = { id: id || crypto.randomUUID(), title: complete[0].content.slice(0, 66), messages: complete.slice(-100), updated_at: new Date().toISOString() };
+      // Keep only the small preview in history; the full file is not stored.
+      const stored = complete.slice(-100).map(message => message.media ? { ...message, media: { ...message.media, url: undefined } } : message);
+      const chat = { id: id || crypto.randomUUID(), title: complete[0].content.slice(0, 66), messages: stored, updated_at: new Date().toISOString() };
       if (!isPreview) {
         const { error } = await auth.from('hh_chats').upsert({ ...chat, user_id: session.user.id });
         if (error) { setNotice('Reply received, but this conversation could not be saved.'); return; }
@@ -564,9 +577,9 @@ function Workspace({ session, onLogout }) {
                   if (type.startsWith('audio/')) {
                     const transcript = await transcriptFor(file, type);
                     const transcriptFile = new Blob([transcript], { type: 'text/plain' });
-                    setAttachment({ name, type: 'text/plain', file: transcriptFile });
-                  } else if (['image/jpeg','image/png','image/gif','image/webp','application/pdf','text/plain'].includes(type)) {
-                    setAttachment({ name, type, file });
+                    setAttachment({ name, type: 'text/plain', kind: 'text', file: transcriptFile });
+                  } else if (/^(image\/(jpeg|png|gif|webp)|application\/pdf|text\/plain)$/.test(type)) {
+                    setAttachment({ name, ...await prepareMedia(file, type) });
                   } else throw new Error('Choose an image, PDF, text document, or supported audio file.');
                 } catch (error) { setNotice(error.message); }
               }} />
@@ -589,7 +602,7 @@ function Workspace({ session, onLogout }) {
             {!recordingActive && (draft.trim() || symptom || attachment) && <button className="composer-icon composer-send" type="submit" aria-label="Send message" title="Send message"
               disabled={busy || !ready}><ComposerIcon name="send" /></button>}
             {attachment && <div className="note-preview">
-              <span>{attachment.name}</span> <button type="button" disabled={busy || recordingActive} onClick={() => setAttachment(null)}>Remove attachment</button>
+              {attachment.thumb && <img className="chat-thumb" src={attachment.thumb} alt="" />}<span>{attachment.name}</span> <button type="button" disabled={busy || recordingActive} onClick={() => setAttachment(null)}>Remove attachment</button>
             </div>}
           </form>
           <p className="muted chat-note">MARVIE offers general guidance. A healthcare professional can diagnose and treat symptoms. Keep identifying details out of chat.</p>
