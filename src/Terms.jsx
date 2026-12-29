@@ -28,15 +28,14 @@ export default function Terms() {
         padding: "32px 24px 28px",
       }}>
         <div style={{ maxWidth: 760, margin: "0 auto" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-            <span style={{ fontSize: 28 }}>🩺</span>
-            <span style={{ color: "#6ee7b7", fontSize: 14, fontWeight: 600 }}>HealthHarmonics AI</span>
-          </div>
+          <a className="legal-brand" href="/">
+            <img src="/healthharmonics-logo.webp" alt="HealthHarmonics AI" />
+          </a>
           <h1 style={{ color: "#fff", fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
             Terms of Service
           </h1>
           <p style={{ color: "#a7f3d0", fontSize: 13 }}>
-            Last updated: July 1, 2026 &nbsp;·&nbsp; Effective immediately
+            Last updated: December 20, 2026
           </p>
         </div>
       </div>
@@ -59,10 +58,13 @@ export default function Terms() {
           <p>HealthHarmonics AI is an artificial intelligence-powered health information and guidance platform designed to help communities across Nigeria and West Africa access general health information. The Service provides:</p>
           <ul>
             <li>General health information and educational content</li>
-            <li>Symptom awareness guidance based on verified sources (WHO, FMOH, MSF)</li>
-            <li>Emergency triage alerts that direct users to seek immediate professional care</li>
+            <li>Guidance on which details about a symptom to share with a qualified healthcare professional</li>
+            <li>Suggestions to seek professional or emergency care when reported symptoms may warrant it</li>
             <li>Health guidance in multiple languages including English, Nigerian Pidgin, Igbo, Hausa, and Yoruba</li>
-            <li>Medication reminders and general wellness information</li>
+            <li>Optional web voice notes and WhatsApp voice features, where supported. Finishing a web voice note sends its transcript automatically</li>
+            <li>Downloadable calendar reminders for medication, wellbeing check-ins, appointments and follow-ups. Your calendar app controls the alerts. Downloading a reminder does not book an appointment or change a prescription.</li>
+            <li>Supported images, PDFs, audio and text files can be attached in web chat. Storage and processing providers may limit file formats, sizes or document pages.</li>
+            <li>A voluntary web health timeline with a care visit summary you assemble from selected notes and your own questions</li>
           </ul>
         </div>
 
@@ -74,6 +76,7 @@ export default function Terms() {
           <p>The information provided by HealthHarmonics AI is for general informational and educational purposes only. It is not intended to be a substitute for professional medical advice, diagnosis, or treatment from a licensed healthcare provider.</p>
           <p>You should always seek the advice of your physician, nurse, community health worker, or other qualified health provider with any questions you may have regarding a medical condition. Never disregard professional medical advice or delay in seeking it because of something you have read or received from HealthHarmonics AI.</p>
           <p>If you think you may have a medical emergency, call your local emergency number (112 in Nigeria) or go to the nearest hospital emergency department immediately.</p>
+          <p>Calling links open your phone’s dialler. Facility searches show third-party listings. Contact a facility directly to check current hours, services and availability. A trusted-contact shortcut opens a draft for you to review and send. MARVIE does not dispatch emergency services, notify a hospital automatically, or confirm that help is on the way.</p>
           <p>HealthHarmonics AI, its founders, developers, and partners are not liable for any health outcomes, injuries, or damages resulting from reliance on information provided by the Service.</p>
         </div>
 
@@ -82,7 +85,8 @@ export default function Terms() {
           <p>You acknowledge and understand that:</p>
           <ul>
             <li>HealthHarmonics AI uses artificial intelligence which may produce inaccurate, incomplete, or outdated information</li>
-            <li>The AI cannot physically examine you, review your medical history, or access your medical records</li>
+            <li>MARVIE cannot physically examine you or independently access clinical records. A timeline export contains your self-reported notes and is separate from the chat.</li>
+            <li>Speech recognition can mishear local expressions, symptom names, durations and numbers. Check the transcript and correct any errors before relying on guidance.</li>
             <li>AI-generated responses are not a replacement for an in-person clinical consultation</li>
             <li>The Service is designed to complement, not replace, access to healthcare professionals</li>
             <li>Information provided may not account for individual medical histories, allergies, or existing conditions</li>
@@ -104,7 +108,7 @@ export default function Terms() {
 
         <div className="legal-section">
           <h2>6. Accuracy of Information</h2>
-          <p>HealthHarmonics AI makes reasonable efforts to ensure that health information provided is accurate, current, and based on verified sources including World Health Organization (WHO) guidelines, Nigeria Federal Ministry of Health (FMOH) protocols, and Médecins Sans Frontières (MSF) clinical guidelines.</p>
+          <p>MARVIE generates general health information using AI. Ask a qualified healthcare professional to confirm information that could affect your care.</p>
           <p>However, we do not warrant that the information provided is complete, accurate, or up to date. Medical knowledge evolves rapidly, and the Service may not always reflect the most current medical research or guidelines.</p>
         </div>
 
@@ -113,6 +117,8 @@ export default function Terms() {
           <p>HealthHarmonics AI uses third-party services to operate, including:</p>
           <ul>
             <li><strong>Anthropic (Claude AI):</strong> Powers the AI responses. Subject to Anthropic's usage policies.</li>
+            <li><strong>Spitch:</strong> Processes audio when you request a web transcript or enable WhatsApp voice, and generates spoken WhatsApp replies.</li>
+            <li><strong>Google Maps:</strong> Provides external facility search. Check availability directly with the facility.</li>
             <li><strong>Twilio:</strong> Powers the WhatsApp messaging channel. Subject to Twilio's terms of service.</li>
             <li><strong>Meta/WhatsApp:</strong> The WhatsApp platform. Subject to WhatsApp's terms of service.</li>
           </ul>

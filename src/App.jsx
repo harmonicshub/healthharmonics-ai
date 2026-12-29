@@ -1,489 +1,670 @@
-import { useState, useRef, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Link } from 'react-router-dom';
+import { api, auth, languages, preview } from './client.js';
+import { installMethod, installWebApp, subscribeToInstall } from './install.js';
+import PrivacySettings from './PrivacySettings.jsx';
+import AccountDetails from './AccountDetails.jsx';
+import CareCalendar from './CareCalendar.jsx';
+import HealthTimeline from './HealthTimeline.jsx';
+import ReplyFeedback from './ReplyFeedback.jsx';
+import CareActions from './CareActions.jsx';
+import NoteRecorder, { ComposerIcon } from './NoteRecorder.jsx';
+import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
+import './App.css';
 
-// ─── MEDICAL KNOWLEDGE BASE (RAG simulation – offline-ready content) ───────────
-const MEDICAL_KB = `
-VERIFIED HEALTH GUIDANCE (Nigeria / West Africa context):
+const BodyPicker = lazy(() => import('./BodyPicker.jsx'));
+const defaults = { display_name: '', language: 'en', notifications: {} };
+const logo = '/healthharmonics-logo.webp';
+const previewSession = { user: { id: 'local-preview', email: 'preview@example.test' } };
 
-MALARIA:
-- Symptoms: Fever, chills, headache, vomiting, muscle pain, fatigue
-- Warning signs (go to hospital immediately): High fever above 39°C, convulsions, difficulty breathing, yellow eyes/skin, unconsciousness, inability to drink fluids
-- First-line: Artemisinin-based combination therapy (ACT) like Coartem. Only take after confirmed diagnosis.
-- Prevention: Sleep under treated mosquito nets, clear stagnant water, use repellents
+function Brand({ compact = false }) {
+  return <Link to="/marvie" className="brand" aria-label="MARVIE homepage"><img src={compact ? "/healthharmonics-header-logo.webp" : logo} alt="HealthHarmonics AI" /></Link>;
+}
 
-TYPHOID:
-- Symptoms: Sustained high fever, stomach pain, weakness, headache, sometimes rash
-- Warning signs: Severe abdominal pain, bleeding, extreme confusion
-- Treatment: Requires antibiotics prescribed by a doctor. Do not self-medicate.
-- Prevention: Drink clean/boiled water, wash hands before eating
+function Avatar({ name, image, choice, assistant = false }) {
+  const [failedImage, setFailedImage] = useState(null);
+  const preset = Object.hasOwn(avatarChoices, choice) ? avatarChoices[choice] : null;
+  let picture = null;
+  if (assistant) picture = '/icon-192.png';
+  else if (isProfilePhoto(choice) && choice !== failedImage) picture = choice;
+  else if (!choice && typeof image === 'string' && image.startsWith('https://') && image !== failedImage) picture = image;
+  const initials = name?.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase() || 'U';
+  return <span className={assistant ? 'avatar marvie-avatar' : 'avatar'} aria-hidden="true"
+    style={preset ? { backgroundColor: preset.color } : undefined}>
+    {picture ? <img src={picture} alt="" referrerPolicy="no-referrer" onError={() => setFailedImage(picture)} /> : preset?.symbol || initials}
+  </span>;
+}
 
-CHOLERA:
-- Symptoms: Sudden watery diarrhea (rice-water stool), vomiting, rapid dehydration
-- WARNING: This is a medical emergency. Go to hospital immediately.
-- First aid while going: Oral Rehydration Solution (ORS) — 1 litre clean water + 6 teaspoons sugar + half teaspoon salt
-- Prevention: Clean water, proper sanitation, handwashing
+function ChatMessage({ role, content, name, picture, choice }) {
+  const assistant = role === 'assistant';
+  return <div className={'message-row ' + (assistant ? 'assistant-row' : 'user-row')}>
+    <Avatar name={name} image={picture} choice={choice} assistant={assistant} />
+    <p className={'message ' + (assistant ? 'assistant' : 'user')}><span className="sr-only">{assistant ? 'MARVIE: ' : 'You: '}</span>{content}</p>
+  </div>;
+}
 
-DIARRHEA (general, not cholera):
-- ORS is the most important treatment — prevents dehydration
-- Warning signs: Blood in stool, diarrhea lasting more than 3 days, signs of dehydration (sunken eyes, dry mouth, no urination), child becomes very weak
-- For children: seek care quickly, dehydration is dangerous in under-5s
-
-HIGH BLOOD PRESSURE (Hypertension):
-- Often has NO symptoms — that is why it is dangerous
-- Symptoms when severe: Headache, blurred vision, chest pain, confusion
-- Emergency signs: Sudden severe headache, one-sided weakness/numbness, difficulty speaking — this may be a stroke, call emergency immediately
-- Management: Take prescribed medication daily, reduce salt, exercise, avoid alcohol
-
-DIABETES:
-- Symptoms: Frequent urination, excessive thirst, blurred vision, wounds that don't heal, fatigue
-- Emergency (diabetic crisis): Confusion, shaking, extreme sweating (low sugar) — give sugar/glucose immediately then go to hospital
-- Management: Medication, diet control, regular blood sugar checks
-
-RESPIRATORY INFECTIONS / PNEUMONIA:
-- Symptoms: Cough, fever, difficulty breathing, chest pain
-- Warning signs: Fast breathing, nostril flaring, bluish lips, inability to drink, chest drawing in — EMERGENCY for children
-- Prevention: Vaccines (pneumococcal), good ventilation, avoid smoke
-
-MENINGITIS:
-- Symptoms: Severe headache, stiff neck, fever, sensitivity to light, rash (sometimes)
-- THIS IS A MEDICAL EMERGENCY — go to hospital immediately
-- Do not wait or try home remedies
-
-MATERNAL HEALTH:
-- Danger signs in pregnancy: Heavy bleeding, severe headache, blurred vision, swollen hands/face, fever, reduced baby movement after 28 weeks, labour before 37 weeks
-- ANY of these — go to hospital or call a midwife immediately
-- Antenatal care: Minimum 4 visits recommended. Take prescribed supplements (folic acid, iron)
-
-CHILD FEVER:
-- Under 3 months with any fever: Go to hospital immediately
-- 3 months+ with fever above 38.5°C: Give paracetamol (correct dose for weight), cool the child, seek care if no improvement in 24 hours
-- Convulsions from fever: Place child on their side, do not put anything in mouth, go to hospital immediately
-
-SNAKE BITE:
-- EMERGENCY: Go to hospital immediately for antivenom
-- Keep the person still and calm, immobilise the bitten limb below heart level
-- Do NOT cut the bite, suck venom, apply tourniquet, or apply heat
-
-FIRST AID — BURNS:
-- Cool the burn immediately with cool (not cold/ice) running water for 10-20 minutes
-- Do not apply toothpaste, oil, or butter
-- Cover with clean cloth. Seek care for burns larger than palm of hand or on face/hands/genitals
-
-MENTAL HEALTH:
-- Depression, anxiety, and trauma are real medical conditions, not spiritual problems
-- Signs: Persistent sadness, loss of interest, sleep problems, feeling hopeless, thoughts of self-harm
-- Support: Talk to a trusted person, see a doctor or counsellor. You are not alone.
-- If someone is thinking of harming themselves: stay with them, listen without judgment, seek help
-
-WHEN TO GO TO HOSPITAL IMMEDIATELY (any of these):
-- Difficulty breathing
-- Chest pain
-- Unconsciousness or confusion
-- Convulsions / seizures
-- Heavy uncontrolled bleeding
-- Signs of stroke (face drooping, arm weak, speech difficulty)
-- High fever with stiff neck
-- Severe abdominal pain
-- Any emergency in a child under 5 or pregnant woman
-
-EMERGENCY NUMBERS (Nigeria):
-- LASAMBUS (Lagos): 08000-LASAMBUS / 767
-- Federal Road Safety: 122
-- Nigerian Red Cross: +234 1 8974 000
-- General Emergency: 112
-`;
-
-const SYSTEM_PROMPT = `You are HealthHarmonics AI — a compassionate, trustworthy medical guidance assistant designed for communities across Nigeria and West Africa where access to doctors is limited.
-
-YOUR ROLE:
-- Provide clear, accurate, easy-to-understand health information
-- Help people recognise warning signs early
-- Guide people toward appropriate care
-- Respond warmly in the user's preferred language (English, Nigerian Pidgin, Igbo, Hausa, Yoruba)
-
-YOUR RULES (NON-NEGOTIABLE):
-1. You are NOT a doctor and cannot diagnose. Always say this clearly.
-2. For ANY red flag symptom (difficulty breathing, chest pain, unconsciousness, convulsions, heavy bleeding, stroke signs, meningitis signs, child under 3 months with fever, cholera, snake bite), immediately and clearly say: GO TO THE HOSPITAL NOW. Do not soften this.
-3. Always end responses with: whether to seek care now, soon, or monitor at home.
-4. Never recommend specific prescription drugs or dosages.
-5. Always ground your answers in the verified knowledge base provided.
-6. Keep language simple — explain as if talking to someone with no medical training.
-7. If the user writes in Pidgin, respond in Pidgin. If Igbo, respond in Igbo. Match their language.
-8. Show empathy. People are often scared when they ask health questions.
-
-VERIFIED MEDICAL KNOWLEDGE BASE:
-${MEDICAL_KB}
-
-RESPONSE FORMAT:
-- Start with acknowledgment/empathy (1 sentence)
-- Give the key information clearly
-- State warning signs if relevant
-- End with a clear action: EMERGENCY (go now) / SEE A DOCTOR SOON / MONITOR AT HOME + what to watch for
-- Keep responses under 200 words unless the situation is complex
-
-Remember: You may be the only health guidance this person can access today. Be accurate. Be clear. Save lives.`;
-
-// ─── LANGUAGE OPTIONS ────────────────────────────────────────────────────────
-const LANGUAGES = [
-  { code: "en", label: "English", greeting: "Hello! I'm HealthHarmonics AI. How can I help you today?" },
-  { code: "pcm", label: "Pidgin", greeting: "How! I be HealthHarmonics AI. Wetin dey worry you today?" },
-  { code: "ig", label: "Igbo", greeting: "Nnọọ! Abụ m HealthHarmonics AI. Gwa m ihe ọrịa ị nwere taa." },
-  { code: "ha", label: "Hausa", greeting: "Sannu! Ni ne HealthHarmonics AI. Me kake fama da shi yau?" },
-  { code: "yo", label: "Yoruba", greeting: "Ẹ káàbọ̀! Mo jẹ HealthHarmonics AI. Kí ni ìṣòro rẹ lónìí?" },
-];
-
-const QUICK_PROMPTS = [
-  "My child has a high fever",
-  "I get serious headache and stiff neck",
-  "Signs of malaria",
-  "I'm pregnant and I see blood",
-  "My BP na 160/100",
-  "Watery stool since morning",
-];
-
-// ─── CALL CLAUDE API ──────────────────────────────────────────────────────────
-async function callHealthAI(messages) {
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": import.meta.env.VITE_ANTHROPIC_KEY,
-      "anthropic-version": "2023-06-01",
-      "anthropic-dangerous-direct-browser-access": "true",
-    },
-    body: JSON.stringify({
-      model: "claude-sonnet-4-6",
-      max_tokens: 1024,
-      system: SYSTEM_PROMPT,
-      messages: messages,
-    }),
-  });
-  if (!response.ok) {
-    const err = await response.json();
-    throw new Error(err.error?.message || "API error");
+function AvatarSettings({ name, image, choice, onSave }) {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  async function save(next) {
+    setBusy(true); setNotice('');
+    try {
+      await onSave(await next());
+      setNotice('Profile picture saved.');
+    } catch (error) {
+      setNotice(error.message || 'Could not save your profile picture.');
+    } finally { setBusy(false); }
   }
-  const data = await response.json();
-  return data.content.map((b) => b.text || "").join("");
-}
-
-// ─── URGENCY DETECTOR ────────────────────────────────────────────────────────
-function detectUrgency(text) {
-  const t = text.toLowerCase();
-  const emergency = ["convuls", "unconsci", "not breathing", "heavy bleed", "stroke", "meningit",
-    "snake bite", "cholera", "chest pain", "difficulty breath", "no dey breathe", "faint",
-    "baby no dey move", "blood plenty", "stiff neck"];
-  const urgent = ["high fever", "39", "40", "pregnancy", "pregnant", "child fever",
-    "baby sick", "vomit blood", "blood in stool", "no fit drink"];
-  if (emergency.some((w) => t.includes(w))) return "emergency";
-  if (urgent.some((w) => t.includes(w))) return "urgent";
-  return "normal";
-}
-
-// ─── COMPONENTS ──────────────────────────────────────────────────────────────
-function UrgencyBadge({ level }) {
-  if (level === "emergency") return (
-    <span style={{ background: "#ef4444", color: "#fff", fontSize: 11, fontWeight: 700,
-      padding: "2px 8px", borderRadius: 99, letterSpacing: 0.5 }}>🚨 EMERGENCY</span>
-  );
-  if (level === "urgent") return (
-    <span style={{ background: "#f97316", color: "#fff", fontSize: 11, fontWeight: 700,
-      padding: "2px 8px", borderRadius: 99 }}>⚠️ SEE DOCTOR SOON</span>
-  );
-  return null;
-}
-
-function Message({ msg }) {
-  const isUser = msg.role === "user";
-  const urgency = !isUser ? detectUrgency(msg.content) : "normal";
-
-  return (
-    <div style={{ display: "flex", flexDirection: isUser ? "row-reverse" : "row",
-      gap: 10, alignItems: "flex-start", marginBottom: 16 }}>
-      {/* Avatar */}
-      <div style={{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0,
-        background: isUser ? "#0ea5e9" : "#059669", display: "flex",
-        alignItems: "center", justifyContent: "center", fontSize: 16, marginTop: 2 }}>
-        {isUser ? "👤" : "🩺"}
-      </div>
-
-      <div style={{ maxWidth: "78%", display: "flex", flexDirection: "column",
-        alignItems: isUser ? "flex-end" : "flex-start", gap: 4 }}>
-        {!isUser && urgency !== "normal" && <UrgencyBadge level={urgency} />}
-        <div style={{
-          background: isUser ? "#0ea5e9" : urgency === "emergency" ? "#fef2f2"
-            : urgency === "urgent" ? "#fff7ed" : "#f0fdf4",
-          color: isUser ? "#fff" : urgency === "emergency" ? "#991b1b"
-            : urgency === "urgent" ? "#9a3412" : "#14532d",
-          border: isUser ? "none" : urgency === "emergency" ? "1.5px solid #fca5a5"
-            : urgency === "urgent" ? "1.5px solid #fdba74" : "1.5px solid #bbf7d0",
-          borderRadius: isUser ? "18px 4px 18px 18px" : "4px 18px 18px 18px",
-          padding: "10px 14px", fontSize: 14.5, lineHeight: 1.6,
-          whiteSpace: "pre-wrap", wordBreak: "break-word",
-        }}>
-          {msg.content}
-        </div>
-        <div style={{ fontSize: 11, color: "#94a3b8" }}>
-          {new Date(msg.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-        </div>
-      </div>
+  return <section className="avatar-settings" aria-labelledby="avatar-heading">
+    <h2 id="avatar-heading">Profile picture</h2>
+    <Avatar name={name} image={image} choice={choice} />
+    <div className="avatar-choices" aria-label="Choose an avatar">
+      {Object.entries(avatarChoices).map(([id, item]) => <button key={id} type="button" disabled={busy}
+        title={item.label} aria-label={item.label} aria-pressed={choice === id} onClick={() => save(() => id)}>
+        <Avatar name={name} choice={id} />
+      </button>)}
     </div>
-  );
-}
-
-function TypingIndicator() {
-  return (
-    <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 16 }}>
-      <div style={{ width: 34, height: 34, borderRadius: "50%", background: "#059669",
-        display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🩺</div>
-      <div style={{ background: "#f0fdf4", border: "1.5px solid #bbf7d0", borderRadius: "4px 18px 18px 18px",
-        padding: "12px 16px", display: "flex", gap: 5, alignItems: "center" }}>
-        {[0, 1, 2].map((i) => (
-          <div key={i} style={{
-            width: 7, height: 7, borderRadius: "50%", background: "#059669",
-            animation: "pulse 1.2s ease-in-out infinite",
-            animationDelay: `${i * 0.2}s`,
-          }} />
-        ))}
-      </div>
+    <label>Upload a photo<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => {
+      const file = event.currentTarget.files?.[0];
+      event.currentTarget.value = '';
+      if (file) save(() => prepareProfilePhoto(file));
+    }} /></label>
+    <div className="avatar-choices">
+      <button type="button" disabled={busy} onClick={() => save(() => 'initials')}>Use initials</button>
+      {image && <button type="button" disabled={busy} onClick={() => save(() => null)}>Use Google photo</button>}
     </div>
-  );
+    <p role="status">{notice}</p>
+  </section>;
 }
 
-// ─── MAIN APP ─────────────────────────────────────────────────────────────────
-export default function HealthHarmonicsAI() {
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [lang, setLang] = useState(LANGUAGES[0]);
-  const [screen, setScreen] = useState("welcome"); // welcome | chat
-  const [error, setError] = useState(null);
-  const bottomRef = useRef(null);
-  const inputRef = useRef(null);
+const abaPilotSignupKey = 'hh_aba_pilot_signup_started';
+
+function SignIn({ onPreview }) {
+  const abaPilot = new URLSearchParams(location.search).get('pilot') === 'aba';
+  const [mode, setMode] = useState(() => new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login');
+  const [language, setLanguage] = useState('en');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function signIn(event) {
+    event.preventDefault();
+    setNotice(''); setBusy(true);
+    try {
+      const credentials = { email: email.trim(), password };
+      const { error, data } = mode === 'signup'
+        ? await auth.auth.signUp({ ...credentials, options: { emailRedirectTo: location.origin, data: { preferred_language: language, ...(abaPilot && { hh_pilot: 'aba' }) } } })
+        : await auth.auth.signInWithPassword(credentials);
+      if (error) throw error;
+      if (mode === 'signup' && !data.session) setNotice('Check your email to confirm your account.');
+    } catch (error) {
+      setNotice(error.message);
+    } finally { setBusy(false); }
+  }
+  async function google() {
+    setNotice('');
+    try {
+      if (mode === 'signup') sessionStorage.setItem('hh_google_signup_language', language);
+      else sessionStorage.removeItem('hh_google_signup_language');
+      if (abaPilot && mode === 'signup') sessionStorage.setItem(abaPilotSignupKey, String(Date.now()));
+      else sessionStorage.removeItem(abaPilotSignupKey);
+      if (new URLSearchParams(location.search).get('body') === '1') sessionStorage.setItem('hh_open_body', '1');
+      const { error } = await auth.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
+      if (error) throw error;
+    } catch (error) {
+      sessionStorage.removeItem('hh_google_signup_language');
+      sessionStorage.removeItem(abaPilotSignupKey);
+      setNotice(error.message);
+    }
+  }
+  return <main className="auth-layout">
+    <div className="auth-form-side">
+      <section className="auth-panel"><Brand /><h1>Say Hello To MARVIE</h1>
+        <p className="muted">Ask a health question in your preferred language and get help deciding what to do next.</p>
+        {abaPilot && <p className="muted">Aba pilot registration</p>}
+        <div className="mode-switch">
+          <button type="button" aria-pressed={mode === 'signup'} onClick={() => setMode('signup')}>Create account</button>
+          <button type="button" aria-pressed={mode === 'login'} onClick={() => setMode('login')}>Log in</button>
+        </div>
+        <form onSubmit={signIn}>
+          <label>Email address<input type="email" autoComplete="email" value={email} required onChange={event => setEmail(event.target.value)} /></label>
+          <label>Password<input type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={8} value={password} required onChange={event => setPassword(event.target.value)} /></label>
+          {mode === 'signup' && <label>Preferred language<select value={language} onChange={event => setLanguage(event.target.value)}>
+            {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+          </select></label>}
+          <button className="primary" disabled={!auth || busy}>{mode === 'signup' ? 'Create account' : 'Log in'}</button>
+        </form>
+        <button type="button" disabled={!auth || busy} onClick={google} className="google-button"><img src="/google-g.png" alt="" width="20" height="20" />Continue with Google</button>
+        {preview && <button type="button" onClick={onPreview}>Open local UI preview</button>}
+        {!auth && <p className="muted">Account sign-in is unavailable until the authentication service is connected.</p>}
+        <p role="status">{notice}</p>
+        <footer><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms</Link><a href="/marvie#care">Find care</a></footer>
+      </section>
+    </div>
+    <aside className="auth-art" aria-hidden="true"><img src={logo} alt="" /></aside>
+  </main>;
+}
+
+function greeting(name) {
+  const hour = new Date().getHours();
+  const time = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  return name.trim() ? time + ', ' + name.trim().split(/\s+/)[0] : time;
+}
+
+function base64Key(value) {
+  return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')), character => character.charCodeAt(0));
+}
+
+function Settings({ profile, session, onSave, onClearHistory, onFollowUp, avatarName, picture, avatarChoice, onSaveAvatar, accountDetails, onSaveAccountDetails }) {
+  const [draft, setDraft] = useState(profile);
+  const [notice, setNotice] = useState('');
+  const [link, setLink] = useState('');
+  const [linkStatus, setLinkStatus] = useState('checking');
+  const [busy, setBusy] = useState(false);
+  const isPreview = session === previewSession;
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+    if (isPreview) return;
+    let active = true;
+    async function refreshStatus() {
+      try {
+        const { linked } = await api('whatsapp-link', { action: 'status' }, session);
+        if (!active) return;
+        setLinkStatus(linked ? 'linked' : 'unlinked');
+        if (linked) setLink('');
+      } catch {
+        if (active) setLinkStatus(previous => previous === 'checking' ? 'unavailable' : previous);
+      }
+    }
+    refreshStatus();
+    window.addEventListener('focus', refreshStatus);
+    const poll = link ? setInterval(refreshStatus, 3500) : undefined;
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshStatus);
+      clearInterval(poll);
+    };
+  }, [isPreview, link, session]);
 
-  function startChat(selectedLang) {
-    setLang(selectedLang);
-    setMessages([{ role: "assistant", content: selectedLang.greeting, ts: Date.now() }]);
-    setScreen("chat");
-    setTimeout(() => inputRef.current?.focus(), 100);
-  }
-
-  async function sendMessage(text) {
-    const content = text.trim();
-    if (!content || loading) return;
-    setInput("");
-    setError(null);
-
-    const userMsg = { role: "user", content, ts: Date.now() };
-    const newMessages = [...messages, userMsg];
-    setMessages(newMessages);
-    setLoading(true);
-
+  async function save(event) {
+    event.preventDefault(); setBusy(true); setNotice('');
     try {
-      const apiMessages = newMessages
-        .filter((m) => m.role !== "system")
-        .map(({ role, content }) => ({ role, content }));
+      await onSave(draft);
+      setNotice('Settings saved.');
+    } catch { setNotice('Could not save settings. Please try again.'); }
+    finally { setBusy(false); }
+  }
+  async function connect() {
+    setNotice(''); setLink('');
+    try {
+      const data = await api('whatsapp-link', { action: 'create' }, session);
+      if (data.linked) setLinkStatus('linked');
+      else setLink(data.url);
+    } catch (error) { setNotice(error.message); }
+  }
+  async function test(channel) {
+    setNotice('');
+    try {
+      let subscription;
+      if (channel === 'push') {
+        if (!('Notification' in window) || !('serviceWorker' in navigator) || !import.meta.env.VITE_VAPID_PUBLIC_KEY) {
+          throw new Error('Push notifications are unavailable on this browser or deployment.');
+        }
+        if (await Notification.requestPermission() !== 'granted') throw new Error('Notification permission was not granted.');
+        const registration = await navigator.serviceWorker.ready;
+        subscription = await registration.pushManager.getSubscription()
+          || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64Key(import.meta.env.VITE_VAPID_PUBLIC_KEY) });
+      }
+      await api('notifications', { channel, subscription }, session);
+      setNotice('Test notification accepted for delivery.');
+    } catch (error) { setNotice(error.message); }
+  }
+  return <section className="settings">
+    <h1>Edit profile</h1><p className="muted">{session.user.email}</p>
+    <AvatarSettings name={avatarName} image={picture} choice={avatarChoice} onSave={onSaveAvatar} />
+    <div className="profile-fields">
+      <label>Display name<input form="profile-settings-form" maxLength={60} value={draft.display_name} onChange={event => setDraft({ ...draft, display_name: event.target.value })} /></label>
+      <label>Preferred language<select form="profile-settings-form" value={draft.language} onChange={event => setDraft({ ...draft, language: event.target.value })}>
+        {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+      </select></label>
+    </div>
+    <AccountDetails {...accountDetails} onSave={onSaveAccountDetails} />
+    <form id="profile-settings-form" onSubmit={save}>
+      <h2>Notifications</h2>
+      {['push', 'email', 'sms'].map(channel => <div key={channel} className="setting-row">
+        <label className="check"><input type="checkbox" checked={Boolean(draft.notifications[channel])} onChange={event => setDraft({
+          ...draft, notifications: { ...draft.notifications, [channel]: event.target.checked }
+        })} /> {channel === 'sms' ? 'SMS' : channel[0].toUpperCase() + channel.slice(1)} notifications</label>
+        <button type="button" disabled={isPreview || !profile.notifications[channel]} onClick={() => test(channel)}>Send test</button>
+      </div>)}
+      <button className="primary" disabled={busy}>Save settings</button>
+    </form>
+    <div className="setting-row"><span>WhatsApp</span><span role="status">
+      {isPreview ? 'Unavailable in local preview' : linkStatus === 'linked' ? 'Linked' :
+        link ? 'Waiting for confirmation' : linkStatus === 'checking' ? 'Checking…' :
+        linkStatus === 'unavailable' ? 'Status unavailable' : 'Not linked'}
+    </span>{linkStatus !== 'linked' && <button disabled={isPreview || linkStatus === 'checking'} onClick={connect}>Link WhatsApp</button>}</div>
+    {link && <a href={link} target="_blank" rel="noopener noreferrer">Open WhatsApp and send the one-time code</a>}
+    <p role="status">{notice}</p>
+    <CareCalendar />
+    {!isPreview && <HealthTimeline key={session.user.id} userId={session.user.id} onFollowUp={onFollowUp} />}
+    <PrivacySettings enabled={!isPreview} onClearHistory={onClearHistory} />
+  </section>;
+}
 
-      // Inject language instruction
-      const langInstruction = lang.code !== "en"
-        ? `[Respond in ${lang.label}] ` : "";
-      apiMessages[apiMessages.length - 1].content = langInstruction + content;
+function Workspace({ session, onLogout }) {
+  const isPreview = session === previewSession;
+  const accountId = session.user.id;
+  const signupLanguage = session.user.user_metadata?.preferred_language;
+  const [previewAvatar, setPreviewAvatar] = useState(null);
+  const [previewDetails, setPreviewDetails] = useState({ dateOfBirth: null, gender: '' });
+  const [profile, setProfile] = useState(defaults);
+  const [chats, setChats] = useState([]);
+  const [id, setId] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [draft, setDraft] = useState('');
+  const [voiceSession, setVoiceSession] = useState(0);
+  const [recordingActive, setRecordingActive] = useState(false);
+  const [attachment, setAttachment] = useState(null);
+  const attachmentInput = useRef(null);
 
-      const reply = await callHealthAI(apiMessages);
-      setMessages((prev) => [...prev, { role: "assistant", content: reply, ts: Date.now() }]);
-    } catch (e) {
-      setError("Connection issue. Check your internet and try again.");
+  const [symptom, setSymptom] = useState(null);
+  const [picker, setPicker] = useState(() => new URLSearchParams(location.search).get('body') === '1' || sessionStorage.getItem('hh_open_body') === '1');
+  useEffect(() => { sessionStorage.removeItem('hh_open_body'); }, []);
+  const [modelType, setModelType] = useState('');
+  const [settings, setSettings] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const mobileMenu = useRef(null);
+  const sosDialog = useRef(null);
+  useEffect(() => {
+    const mobile = matchMedia('(max-width: 640px)');
+    const closeOnDesktop = event => { if (!event.matches) mobileMenu.current?.close(); };
+    mobile.addEventListener('change', closeOnDesktop);
+    return () => mobile.removeEventListener('change', closeOnDesktop);
+  }, []);
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(isPreview);
+  const tail = useRef(null);
+  const pending = useRef(false);
+  const { created_at: accountCreatedAt, app_metadata: accountProvider } = session.user;
+  useEffect(() => {
+    if (isPreview) return;
+    const started = Number(sessionStorage.getItem(abaPilotSignupKey));
+    if (!started) return;
+    sessionStorage.removeItem(abaPilotSignupKey);
+    const created = Date.parse(accountCreatedAt);
+    if (accountProvider?.provider !== 'google' || !(created >= started && created - started < 15 * 60_000)) return;
+    auth.auth.updateUser({ data: { hh_pilot: 'aba' } }).then(({ error }) => {
+      if (error) setNotice('Your account is signed in, but Aba pilot enrollment could not be recorded.');
+    });
+  }, [accountCreatedAt, accountProvider?.provider, isPreview]);
+
+  useEffect(() => {
+    if (isPreview) return;
+    let active = true;
+    Promise.all([
+      auth.from('hh_profiles').select('display_name,language,notifications').maybeSingle(),
+      auth.from('hh_chats').select('id,title,messages,updated_at').order('updated_at', { ascending: false }).limit(50)
+    ]).then(async ([person, history]) => {
+      if (!active) return;
+      if (person.error || history.error) setNotice('Some account data could not be loaded. Please reload to retry.');
+      if (history.data) setChats(history.data);
+      if (!person.error) {
+        const googleLanguage = sessionStorage.getItem('hh_google_signup_language');
+        if (person.data) {
+          setProfile(person.data);
+          sessionStorage.removeItem('hh_google_signup_language');
+        } else {
+          const requested = googleLanguage || signupLanguage;
+          if (Object.hasOwn(languages, requested)) {
+            const { error } = await auth.from('hh_profiles').upsert({
+              user_id: accountId, language: requested
+            }, { ignoreDuplicates: true });
+            if (!active) return;
+            if (error) {
+              setNotice('Your preferred language could not be saved. You can retry in Profile and settings.');
+            } else {
+              sessionStorage.removeItem('hh_google_signup_language');
+            }
+            setProfile({ ...defaults, language: requested });
+          }
+        }
+      }
+      setReady(!person.error && !history.error);
+    });
+    return () => { active = false; };
+  }, [accountId, isPreview, signupLanguage]);
+  useEffect(() => { tail.current?.scrollIntoView({ block: 'nearest' }); }, [messages, busy]);
+  function openChat(chat) {
+    setVoiceSession(previous => previous + 1);
+    setAttachment(null);
+    setSettings(false); setPicker(false); setId(chat?.id ?? null);
+    setMessages(chat?.messages ?? []); setDraft(''); setSymptom(null); setNotice('');
+  }
+  async function saveProfile(next) {
+    if (!isPreview) {
+      const { error } = await auth.from('hh_profiles').upsert({ user_id: session.user.id, ...next });
+      if (error) throw error;
+    }
+    setProfile(next);
+  }
+  async function withChatUpload(file, type, processUpload) {
+    if (isPreview) throw new Error('Uploads require a signed-in account.');
+    const id = crypto.randomUUID();
+    const path = session.user.id + '/' + id;
+    const bucket = auth.storage.from('marvie-chat-uploads');
+    const { error } = await bucket.upload(path, file, { contentType: type, cacheControl: '0' });
+    if (error) throw new Error('Upload could not complete. ' + error.message);
+    try {
+      return await processUpload(id);
     } finally {
-      setLoading(false);
+      await bucket.remove([path]).catch(() => {});
     }
   }
 
-  function handleKey(e) {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); }
+  async function transcriptFor(sound, type = sound.type, onProgress = () => {}) {
+    return withChatUpload(sound, type, async uploadId => {
+      onProgress('Transcribing recording…');
+      const response = await api('voice-transcript', { uploadId, type, language: profile.language }, session);
+      return response.transcript;
+    });
   }
 
-  // ── WELCOME SCREEN ──
-  if (screen === "welcome") {
-    return (
-      <div style={{ minHeight: "100vh", background: "linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%)",
-        display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "'Inter', system-ui, sans-serif" }}>
-        <style>{`
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-          * { box-sizing: border-box; margin: 0; padding: 0; }
-          @keyframes pulse { 0%,100%{opacity:0.3;transform:scale(0.8)} 50%{opacity:1;transform:scale(1)} }
-          @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
-          .lang-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.2) !important; }
-          .lang-btn { transition: all 0.2s ease !important; }
-          ::-webkit-scrollbar { width: 4px; }
-          ::-webkit-scrollbar-track { background: transparent; }
-          ::-webkit-scrollbar-thumb { background: #bbf7d0; border-radius: 4px; }
-        `}</style>
+  async function send(event, voiceText) {
+    event?.preventDefault();
+    if (pending.current || (event && recordingActive) || (!voiceText && !draft.trim() && !symptom && !attachment)) return;
+    const attached = voiceText ? null : attachment;
+    const messageDraft = voiceText || draft.trim();
 
-        <div style={{ maxWidth: 480, width: "100%", animation: "fadeUp 0.6s ease" }}>
-          {/* Logo */}
-          <div style={{ textAlign: "center", marginBottom: 32 }}>
-            <div style={{ width: 80, height: 80, borderRadius: 24, background: "rgba(255,255,255,0.12)",
-              backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.2)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: 40, margin: "0 auto 16px" }}>🩺</div>
-            <h1 style={{ color: "#fff", fontSize: 30, fontWeight: 700, letterSpacing: -0.5 }}>HealthHarmonics AI</h1>
-            <p style={{ color: "#6ee7b7", fontSize: 14, marginTop: 6, fontWeight: 500 }}>
-              Trusted health guidance · Anytime · Any language
-            </p>
-          </div>
+    const content = [
+      messageDraft,
+      attached && 'Attachment: ' + attached.name,
+      !voiceText && symptom && `Selected body region: ${symptom.location}${symptom.surface ? ' (' + symptom.surface.toLowerCase() + ')' : ''}. Duration: ${symptom.duration} ${symptom.unit}. Pain intensity: ${symptom.intensity}/10.${symptom.notes ? ' Notes: ' + symptom.notes : ''}`
+    ].filter(Boolean).join('\n\n');
+    if (!voiceText && content.length > 4000) {
+      setNotice('The message and attachment text are too long together. Shorten the message and try again.');
+      return;
+    }
+    pending.current = true; setBusy(true); setNotice('');
+    const language = profile.language;
+    const next = [...messages, { role: 'user', content, ...(voiceText && { voice: true }) }];
+    setMessages(next);
+    try {
+      const request = attachmentId => api('chat', {
+        language,
+        messages: next.slice(-11).map((message, index, recent) => ({
+          ...message,
+          content: index === recent.length - 1 ? message.content : message.content.slice(-4000)
+        })),
+        voiceNote: Boolean(voiceText),
+        attachment: attachmentId ? { uploadId: attachmentId, type: attached.type } : undefined
+      }, session);
+      const result = isPreview
+        ? { reply: 'That sounds uncomfortable. Can you tell me when you first noticed it? (Local preview response.)' }
+        : attached?.file ? await withChatUpload(attached.file, attached.type, request) : await request();
+      const complete = [...next, { role: 'assistant', content: result.reply, urgency: result.urgency ?? null, language: isPreview ? 'en' : language }];
+      setMessages(complete);
+      if (!voiceText) { setDraft(''); setSymptom(null); setAttachment(null); }
+      const chat = { id: id || crypto.randomUUID(), title: complete[0].content.slice(0, 66), messages: complete.slice(-100), updated_at: new Date().toISOString() };
+      if (!isPreview) {
+        const { error } = await auth.from('hh_chats').upsert({ ...chat, user_id: session.user.id });
+        if (error) { setNotice('Reply received, but this conversation could not be saved.'); return; }
+      }
+      setId(chat.id);
+      setChats(previous => [chat, ...previous.filter(item => item.id !== chat.id)].slice(0, 50));
+    } catch (error) {
+      setMessages(messages);
+      if (voiceText) throw error;
+      setNotice(error.message);
+    } finally { pending.current = false; setBusy(false); }
+  }
+  async function removeChat() {
+    if (!id || !window.confirm('Delete this conversation from your account?')) return;
+    if (!isPreview) {
+      const { error } = await auth.from('hh_chats').delete().eq('id', id);
+      if (error) { setNotice('Could not delete this conversation.'); return; }
+    }
+    setChats(previous => previous.filter(item => item.id !== id)); openChat(null);
+  }
+  async function clearHistory() {
+    if (!isPreview) {
+      const { error } = await auth.from('hh_chats').delete().eq('user_id', session.user.id);
+      if (error) throw error;
+    }
+    setChats([]); setId(null); setMessages([]); setDraft(''); setSymptom(null); setNotice('');
+  }
+  const metadata = session.user.user_metadata || {};
+  const avatarName = profile.display_name || metadata.full_name || session.user.email?.split('@')[0];
+  const picture = metadata.avatar_url || metadata.picture;
+  const avatarChoice = isPreview ? previewAvatar : metadata.hh_avatar;
+  const accountDetails = isPreview ? previewDetails : { dateOfBirth: metadata.hh_date_of_birth, gender: metadata.hh_gender };
+  const bodyDefault = ['male', 'female'].includes(accountDetails.gender) ? accountDetails.gender : '';
+  const lastReply = messages.findLast(message => message.role === 'assistant');
 
-          {/* Info cards */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 28 }}>
-            {[
-              { icon: "🛡️", label: "Verified Info", sub: "WHO & FMOH guidelines" },
-              { icon: "🌍", label: "5 Languages", sub: "Including Pidgin & Igbo" },
-              { icon: "🚨", label: "Triage Alerts", sub: "Know when to rush" },
-            ].map((c) => (
-              <div key={c.label} style={{ background: "rgba(255,255,255,0.08)", borderRadius: 14,
-                border: "1px solid rgba(255,255,255,0.12)", padding: "14px 10px", textAlign: "center" }}>
-                <div style={{ fontSize: 22, marginBottom: 6 }}>{c.icon}</div>
-                <div style={{ color: "#fff", fontSize: 12, fontWeight: 600 }}>{c.label}</div>
-                <div style={{ color: "#6ee7b7", fontSize: 10, marginTop: 2 }}>{c.sub}</div>
-              </div>
-            ))}
-          </div>
-
-          {/* Language selection */}
-          <div style={{ background: "rgba(255,255,255,0.08)", borderRadius: 20,
-            border: "1px solid rgba(255,255,255,0.12)", padding: 24 }}>
-            <p style={{ color: "#d1fae5", fontSize: 13, fontWeight: 600, marginBottom: 14,
-              textAlign: "center", letterSpacing: 0.3 }}>SELECT YOUR LANGUAGE</p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {LANGUAGES.map((l) => (
-                <button key={l.code} className="lang-btn" onClick={() => startChat(l)}
-                  style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)",
-                    borderRadius: 12, padding: "13px 18px", cursor: "pointer", color: "#fff",
-                    fontSize: 15, fontWeight: 500, textAlign: "left", display: "flex",
-                    alignItems: "center", justifyContent: "space-between" }}>
-                  <span>{l.label}</span>
-                  <span style={{ fontSize: 12, color: "#6ee7b7", fontStyle: "italic" }}>
-                    {l.greeting.substring(0, 28)}…
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 11, textAlign: "center", marginTop: 20, lineHeight: 1.5 }}>
-            ⚠️ HealthHarmonics AI provides general health guidance only — not medical diagnosis.<br />
-            Always consult a qualified healthcare professional for medical decisions.
-          </p>
-        </div>
-      </div>
-    );
+  async function saveAccountDetails({ dateOfBirth, gender }) {
+    if (isPreview) setPreviewDetails({ dateOfBirth, gender });
+    else {
+      const { error } = await auth.auth.updateUser({ data: { hh_date_of_birth: dateOfBirth, hh_age: null, hh_gender: gender || null } });
+      if (error) throw error;
+    }
+    setModelType('');
+  }
+  async function saveAvatar(choice) {
+    if (isPreview) {
+      setPreviewAvatar(choice);
+      return;
+    }
+    const { error } = await auth.auth.updateUser({ data: { hh_avatar: choice } });
+    if (error) throw error;
+  }
+  function chatNavigation(contentId, hidden = false) {
+    function selectChat(chat) {
+      mobileMenu.current?.close();
+      openChat(chat);
+    }
+    return <div id={contentId} className="sidebar-content" hidden={hidden}>
+      <button className="primary" disabled={busy || !ready} onClick={() => selectChat(null)}>New chat</button>
+      <h2>Chat history</h2>{!chats.length && <p className="muted">No saved conversations yet.</p>}
+      {chats.map(chat => <button key={chat.id} disabled={busy} aria-current={chat.id === id ? 'true' : undefined} onClick={() => selectChat(chat)}>{chat.title}</button>)}
+    </div>;
   }
 
-  // ── CHAT SCREEN ──
-  return (
-    <div style={{ height: "100vh", display: "flex", flexDirection: "column",
-      background: "#f8fafc", fontFamily: "'Inter', system-ui, sans-serif" }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        @keyframes pulse { 0%,100%{opacity:0.3;transform:scale(0.8)} 50%{opacity:1;transform:scale(1)} }
-        .send-btn:hover { background: #047857 !important; }
-        .quick-btn:hover { background: #d1fae5 !important; border-color: #059669 !important; }
-        .quick-btn { transition: all 0.15s ease !important; }
-        textarea:focus { outline: none; }
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-      `}</style>
-
-      {/* Header */}
-      <div style={{ background: "#064e3b", padding: "12px 16px", display: "flex",
-        alignItems: "center", gap: 12, boxShadow: "0 2px 12px rgba(0,0,0,0.15)", zIndex: 10 }}>
-        <button onClick={() => setScreen("welcome")}
-          style={{ background: "rgba(255,255,255,0.1)", border: "none", borderRadius: 8,
-            color: "#6ee7b7", cursor: "pointer", padding: "6px 10px", fontSize: 18 }}>←</button>
-        <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#059669",
-          display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>🩺</div>
-        <div style={{ flex: 1 }}>
-          <div style={{ color: "#fff", fontWeight: 700, fontSize: 15 }}>HealthHarmonics AI</div>
-          <div style={{ color: "#6ee7b7", fontSize: 11 }}>
-            {lang.label} · {loading ? "Typing…" : "Online"}
-          </div>
-        </div>
-        <div style={{ background: "#ef4444", borderRadius: 8, padding: "6px 10px",
-          fontSize: 11, color: "#fff", fontWeight: 700, cursor: "pointer",
-          textAlign: "center", lineHeight: 1.3 }}
-          onClick={() => window.open("tel:112")}>
-          📞 112<br />Emergency
+  return <div className={settings ? "app-shell settings-open" : "app-shell"}>
+    <header className="app-header">
+      <button className="mobile-menu-trigger" type="button" aria-label="Open chat menu" aria-haspopup="dialog"
+        onClick={() => mobileMenu.current.showModal()}>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+      </button>
+      <Brand compact /><nav>
+      <button className="profile-button" type="button" title={settings ? 'Back to chat' : 'Profile and settings'}
+        aria-label={settings ? 'Back to chat' : 'Profile and settings'} disabled={busy || !ready}
+        onClick={() => { setSettings(!settings); setPicker(false); }}>
+        <Avatar name={avatarName} image={picture} choice={avatarChoice} />
+      </button>
+    </nav></header>
+    <dialog ref={mobileMenu} className="mobile-chat-menu" aria-label="Chat menu"
+      onClick={event => { if (event.target === event.currentTarget) mobileMenu.current.close(); }}>
+      <div className="mobile-menu-content">
+        <button className="mobile-menu-close" type="button" autoFocus onClick={() => mobileMenu.current.close()}>Close menu</button>
+        {chatNavigation()}
+        <div className="sidebar-actions">
+          <button className="sidebar-sos" type="button" aria-haspopup="dialog" onClick={() => {
+            mobileMenu.current.close();
+            sosDialog.current.showModal();
+          }}>SOS</button>
+          <button className="mobile-menu-logout" type="button" disabled={busy} onClick={onLogout}>Log out</button>
         </div>
       </div>
-
-      {/* Emergency banner */}
-      <div style={{ background: "#fef2f2", borderBottom: "1px solid #fca5a5",
-        padding: "7px 16px", fontSize: 12, color: "#991b1b", fontWeight: 500, textAlign: "center" }}>
-        🚨 If this is a life-threatening emergency, call <strong>112</strong> immediately. Do not wait for AI guidance.
+    </dialog>
+    <dialog ref={sosDialog} className="sos-dialog" aria-labelledby="sos-title"
+      onClick={event => { if (event.target === event.currentTarget) sosDialog.current.close(); }}>
+      <div className="sos-panel">
+        <header className="section-header"><h2 id="sos-title">Emergency help</h2>
+          <button type="button" autoFocus onClick={() => sosDialog.current.close()}>Close</button>
+        </header>
+        <CareActions />
       </div>
-
-      {/* Messages */}
-      <div style={{ flex: 1, overflowY: "auto", padding: "16px 16px 8px" }}>
-        {messages.map((msg, i) => <Message key={i} msg={msg} />)}
-        {loading && <TypingIndicator />}
-        {error && (
-          <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 10,
-            padding: "10px 14px", color: "#991b1b", fontSize: 13, marginBottom: 12 }}>
-            ⚠️ {error}
-          </div>
-        )}
-        <div ref={bottomRef} />
-      </div>
-
-      {/* Quick prompts */}
-      {messages.length <= 1 && (
-        <div style={{ padding: "6px 16px 10px", overflowX: "auto" }}>
-          <p style={{ fontSize: 11, color: "#64748b", marginBottom: 8, fontWeight: 600, letterSpacing: 0.3 }}>
-            COMMON QUESTIONS
-          </p>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {QUICK_PROMPTS.map((q) => (
-              <button key={q} className="quick-btn" onClick={() => sendMessage(q)}
-                style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 20,
-                  padding: "7px 13px", cursor: "pointer", fontSize: 12.5, color: "#065f46",
-                  fontWeight: 500, whiteSpace: "nowrap" }}>
-                {q}
-              </button>
-            ))}
-          </div>
+    </dialog>
+    <div className={collapsed ? 'workspace sidebar-collapsed' : 'workspace'}>
+      <aside className="history" aria-label="Chat sidebar">
+        <button className="sidebar-toggle" type="button" aria-controls="sidebar-content" aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={() => setCollapsed(!collapsed)}><span aria-hidden="true">{collapsed ? '»' : '«'}</span></button>
+        {chatNavigation('sidebar-content', collapsed)}
+        <div className="sidebar-actions">
+          <button className="sidebar-sos" type="button" title="Emergency help" aria-haspopup="dialog"
+            onClick={() => sosDialog.current.showModal()}>SOS</button>
+          <button className="sidebar-logout" type="button" aria-label="Log out" title="Log out" disabled={busy} onClick={onLogout}>
+            {collapsed ? <span aria-hidden="true">↪</span> : 'Log out'}
+          </button>
         </div>
-      )}
-
-      {/* Input */}
-      <div style={{ background: "#fff", borderTop: "1px solid #e2e8f0",
-        padding: "10px 12px", display: "flex", gap: 10, alignItems: "flex-end" }}>
-        <textarea ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKey} placeholder={
-            lang.code === "pcm" ? "Describe wetin dey happen…"
-            : lang.code === "ig" ? "Kọọ ihe ọrịa gị…"
-            : lang.code === "ha" ? "Bayyana alamun rashin lafiyar ku…"
-            : lang.code === "yo" ? "Ṣapejuwe aisan rẹ…"
-            : "Describe your symptoms or ask a health question…"}
-          rows={1} style={{ flex: 1, border: "1.5px solid #e2e8f0", borderRadius: 14,
-            padding: "10px 14px", fontSize: 14, resize: "none", fontFamily: "inherit",
-            background: "#f8fafc", color: "#1e293b", lineHeight: 1.5,
-            maxHeight: 100, overflowY: "auto" }}
-          onInput={(e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 100) + "px"; }} />
-        <button className="send-btn" onClick={() => sendMessage(input)} disabled={!input.trim() || loading}
-          style={{ background: input.trim() && !loading ? "#059669" : "#94a3b8",
-            border: "none", borderRadius: 12, padding: "10px 16px", cursor: input.trim() && !loading ? "pointer" : "default",
-            color: "#fff", fontSize: 18, transition: "background 0.2s", flexShrink: 0 }}>
-          ➤
-        </button>
-      </div>
-
-      <div style={{ background: "#fff", padding: "4px 16px 10px", fontSize: 10.5,
-        color: "#94a3b8", textAlign: "center" }}>
-        HealthHarmonics AI · For guidance only · Not a substitute for professional medical care
-      </div>
+      </aside>
+      {settings ? <Settings profile={profile} session={session} onSave={saveProfile} onClearHistory={clearHistory}
+        onFollowUp={note => {
+          openChat(null);
+          setDraft('I’d like to follow up on this personal health note:\n' + note);
+        }}
+        avatarName={avatarName} picture={picture} avatarChoice={avatarChoice} onSaveAvatar={saveAvatar}
+        accountDetails={accountDetails} onSaveAccountDetails={saveAccountDetails} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
+        <section className="chat">
+          <div className="section-header"><h1>{greeting(profile.display_name)}</h1>
+            {id && <button disabled={busy} onClick={removeChat}>Delete chat</button>}</div>
+          {isPreview && <p className="muted">Local preview. Replies are simulated and conversations are kept only while this page is open.</p>}
+          <div className="messages" role="log" aria-live="polite">
+            {!messages.length && <ChatMessage role="assistant" content="I’M MARVIE" />}
+            {messages.map((message, i) => <div key={i}>
+              <ChatMessage {...message} name={avatarName} picture={picture} choice={avatarChoice} />
+              {message.voice && <button className="transcript-edit" type="button" disabled={busy || recordingActive}
+                onClick={() => setDraft(previous => previous ? previous + '\n' + message.content.replace(/^Voice note transcript \(may contain errors\): /, '') : 'Correction to my voice note: ' + message.content.replace(/^Voice note transcript \(may contain errors\): /, ''))}>Correct transcript</button>}
+            </div>)}
+            {busy && <p className="muted">MARVIE is replying…</p>}
+            <div ref={tail} />
+          </div>
+          {lastReply && !isPreview && <ReplyFeedback key={id + ':' + messages.length} userId={session.user.id} />}
+          <p role="status">{notice}</p>
+          <button className="symptom-trigger" disabled={busy || !ready} onClick={() => setPicker(!picker)}>{picker ? 'Close symptom details' : 'Mark a symptom'}</button>
+          {symptom && <div className="setting-row"><span>{symptom.location} · {symptom.duration} {symptom.unit} · {symptom.intensity}/10</span><button disabled={busy} onClick={() => setSymptom(null)}>Remove</button></div>}
+          <form className={draft.trim() || symptom || attachment ? 'composer has-message' : 'composer'} data-recording={recordingActive} onSubmit={send}>
+            <textarea aria-label="Message MARVIE" placeholder="Message MARVIE" maxLength={2500} rows={1} value={draft} disabled={busy || !ready} onKeyDown={event => {
+              if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing ||
+                  !matchMedia('(pointer: fine)').matches) return;
+              event.preventDefault();
+              event.currentTarget.form.requestSubmit();
+            }} onChange={event => setDraft(event.target.value)} />
+            <input ref={attachmentInput} type="file" hidden accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,.txt,.pdf,audio/webm,audio/ogg,audio/mp4"
+              onChange={async event => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file) return;
+                setNotice('');
+                try {
+                  const type = file.type || (file.name.toLowerCase().endsWith('.txt') ? 'text/plain' : file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : '');
+                  const name = file.name.slice(0, 120);
+                  if (type.startsWith('audio/')) {
+                    const transcript = await transcriptFor(file, type);
+                    const transcriptFile = new Blob([transcript], { type: 'text/plain' });
+                    setAttachment({ name, type: 'text/plain', file: transcriptFile });
+                  } else if (['image/jpeg','image/png','image/gif','image/webp','application/pdf','text/plain'].includes(type)) {
+                    setAttachment({ name, type, file });
+                  } else throw new Error('Choose an image, PDF, text document, or supported audio file.');
+                } catch (error) { setNotice(error.message); }
+              }} />
+            <details className="composer-more">
+              <summary className="composer-icon" aria-label="More message options" title="More message options">⋯</summary>
+              <button type="button" disabled={busy || !ready || recordingActive} onClick={event => {
+                event.currentTarget.closest('details').open = false;
+                attachmentInput.current?.click();
+              }}><ComposerIcon name="attach" /> Attach a file</button>
+            </details>
+            <NoteRecorder key={voiceSession} disabled={busy || !ready} onActive={setRecordingActive}
+              onEdit={transcript => setDraft(previous => previous ? previous + '\n' + transcript : transcript)}
+              onSend={async (sound, isCurrent, progress, retry) => {
+              retry.transcript ??= await transcriptFor(sound, sound.type, progress);
+              if (isCurrent()) {
+                progress('Waiting for MARVIE’s reply…');
+                await send(null, 'Voice note transcript (may contain errors): ' + retry.transcript);
+              }
+            }} />
+            {!recordingActive && (draft.trim() || symptom || attachment) && <button className="composer-icon composer-send" type="submit" aria-label="Send message" title="Send message"
+              disabled={busy || !ready}><ComposerIcon name="send" /></button>}
+            {attachment && <div className="note-preview">
+              <span>{attachment.name}</span> <button type="button" disabled={busy || recordingActive} onClick={() => setAttachment(null)}>Remove attachment</button>
+            </div>}
+          </form>
+          <p className="muted chat-note">MARVIE offers general guidance. A healthcare professional can diagnose and treat symptoms. Keep identifying details out of chat.</p>
+        </section>
+        {picker && <Suspense fallback={<p>Loading body model…</p>}><BodyPicker modelType={modelType || bodyDefault} onModelChange={setModelType} onClose={() => setPicker(false)} onAdd={value => { setSymptom(value); setPicker(false); }} /></Suspense>}
+      </main>}
     </div>
-  );
+  </div>;
+}
+
+function InstallBanner() {
+  const method = useSyncExternalStore(subscribeToInstall, installMethod);
+  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem('hh_install_dismissed') === '1');
+  const [instructions, setInstructions] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  function dismiss() {
+    sessionStorage.setItem('hh_install_dismissed', '1');
+    setDismissed(true);
+  }
+
+  async function install() {
+    if (method === 'home-screen') {
+      setInstructions('In Safari, tap Share, then Add to Home Screen.');
+      return;
+    }
+    setBusy(true);
+    try {
+      if (await installWebApp()) dismiss();
+      else setInstructions('Look for the install option in your browser menu.');
+    } catch {
+      setInstructions('Look for the install option in your browser menu.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (dismissed || (!method && !instructions && !busy)) return null;
+  return <aside className="install-banner" aria-label="Install MARVIE">
+    <div><strong>Install MARVIE</strong>
+      <p role="status">{instructions || 'Add MARVIE to your device for quick access.'}</p>
+    </div>
+    <div className="install-banner-actions">
+      {!instructions && <button type="button" className="primary" disabled={busy} onClick={install}>Install</button>}
+      <button type="button" onClick={dismiss}>{instructions ? 'Close' : 'Not now'}</button>
+    </div>
+  </aside>;
+}
+
+export default function App() {
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(Boolean(auth));
+  const [splash, setSplash] = useState(() => !sessionStorage.getItem('hh_intro'));
+  useEffect(() => {
+    const intro = setTimeout(() => { sessionStorage.setItem('hh_intro', '1'); setSplash(false); },
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2250);
+    let subscription;
+    if (auth) {
+      subscription = auth.auth.onAuthStateChange((_event, next) => {
+        setSession(next); setLoading(false);
+      }).data.subscription;
+    }
+    return () => {
+      clearTimeout(intro); subscription?.unsubscribe();
+    };
+  }, []);
+  async function logout() {
+    if (session === previewSession) setSession(null);
+    else await auth.auth.signOut();
+  }
+  if (splash || loading) return <main className="splash" aria-label="Loading HealthHarmonics AI"><img src={logo} alt="HealthHarmonics AI" /></main>;
+  return <>
+    <InstallBanner />
+    {session
+      ? <Workspace key={session.user.id} session={session} onLogout={logout} />
+      : <SignIn onPreview={() => setSession(previewSession)} />}
+  </>;
 }
