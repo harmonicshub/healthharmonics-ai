@@ -37,7 +37,7 @@ export async function replyTo(messages, language, { signal = AbortSignal.timeout
     body: JSON.stringify({
       model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6',
       max_tokens: 650,
-      system: guidance + '\nRespond in ' + languages[language] + '.',
+      system: guidance + '\nThe selected language is ' + languages[language] + '. Always write your reply in ' + languages[language] + ', even when the user writes or speaks in another language or mixes languages. Do not switch on your own. If they ask for a different language, tell them to choose it in Profile and settings on the web, or send LANGUAGE on WhatsApp.',
       messages
     }),
     signal

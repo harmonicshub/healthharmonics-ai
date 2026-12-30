@@ -586,8 +586,8 @@ function Workspace({ session, onLogout }) {
             {!messages.length && <div className="chat-empty">
               <img src="/icon-192.png" alt="" />
               <h1>{greeting(profile.display_name)}</h1>
-              <p>I’m MARVIE. How body today?</p>
-              <div>{['I get headache since yesterday', 'First aid for a burn', 'Help me prepare for a clinic visit'].map(starter =>
+              <p>{profile.language === 'pcm' ? 'I be MARVIE. How body today?' : 'I’m MARVIE. How are you feeling today?'}</p>
+              <div>{['I have had a headache since yesterday', 'First aid for a burn', 'Help me prepare for a clinic visit'].map(starter =>
                 <button type="button" key={starter} disabled={busy || !ready} onClick={() => setDraft(starter)}>{starter}</button>)}</div>
             </div>}
             {messages.map((message, i) => <div key={i}>
