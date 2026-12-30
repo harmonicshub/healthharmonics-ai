@@ -62,7 +62,7 @@ export default function MarvieHome() {
     <header className="mh-header">
       <nav aria-label="Homepage navigation" className="mh-nav">
         <Link to="/marvie" className="mh-logo">Health<span>Harmonics</span></Link>
-        <div className="mh-links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#about">About</a><a href="#care">Find care</a></div>
+        <div className="mh-links"><a href="#about">About</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#care">Find care</a></div>
         <div className="mh-account"><Link to="/?mode=login">Log in</Link><Link className="mh-button" to="/?mode=signup">Sign up</Link></div>
       </nav>
     </header>
@@ -85,16 +85,6 @@ export default function MarvieHome() {
 
       <section className="mh-wrap mh-highlights">{highlights.map(([big, small]) => <div key={big}><strong>{big}</strong><span>{small}</span></div>)}</section>
 
-      <section className="mh-wrap mh-block">
-        <h2 className="mh-centre">One MARVIE, <span>many ways to help.</span></h2>
-        <div className="mh-grid">{features.map(([icon, title, text]) => <article key={title}><span aria-hidden="true">{icon}</span><h3>{title}</h3><p>{text}</p></article>)}</div>
-      </section>
-
-      <section id="how" className="mh-wrap mh-block mh-how">
-        <div><h2>From worry to <span>next step.</span></h2><p>Start with a simple message. No long form to chat on WhatsApp.</p></div>
-        <ol>{steps.map(([number, title, text]) => <li key={number}><b>{number}</b><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
-      </section>
-
       <div className="marvie-about-band">
       <section id="about" className="marvie-section marvie-about">
         <div><h2>About HealthHarmonics AI</h2>
@@ -109,8 +99,18 @@ export default function MarvieHome() {
         <h2>How MARVIE helps</h2>
         <FeatureSlideshow />
       </section>
-
       </div>
+
+      <section className="mh-wrap mh-block">
+        <h2 className="mh-centre">One MARVIE, <span>many ways to help.</span></h2>
+        <div className="mh-grid">{features.map(([icon, title, text]) => <article key={title}><span aria-hidden="true">{icon}</span><h3>{title}</h3><p>{text}</p></article>)}</div>
+      </section>
+
+      <section id="how" className="mh-wrap mh-block mh-how">
+        <div><h2>From worry to <span>next step.</span></h2><p>Start with a simple message. No long form to chat on WhatsApp.</p></div>
+        <ol>{steps.map(([number, title, text]) => <li key={number}><b>{number}</b><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
+      </section>
+
       <section className="mh-wrap mh-cta">
         <h2>How body today?</h2>
         <p>Ask your question in the language you are comfortable with.</p>
