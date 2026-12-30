@@ -117,7 +117,7 @@ export default function Terms() {
           <p>HealthHarmonics AI uses third-party services to operate, including:</p>
           <ul>
             <li><strong>Anthropic (Claude AI):</strong> Powers the AI responses. Subject to Anthropic's usage policies.</li>
-            <li><strong>Spitch:</strong> Processes audio when you request a web transcript or enable WhatsApp voice, and generates spoken WhatsApp replies.</li>
+            <li><strong>Spitch:</strong> Processes audio when you request a web transcript or send a WhatsApp voice note, and generates spoken WhatsApp replies if you turn them on.</li>
             <li><strong>Google Maps:</strong> Provides external facility search. Check availability directly with the facility.</li>
             <li><strong>Twilio:</strong> Powers the WhatsApp messaging channel. Subject to Twilio's terms of service.</li>
             <li><strong>Meta/WhatsApp:</strong> The WhatsApp platform. Subject to WhatsApp's terms of service.</li>

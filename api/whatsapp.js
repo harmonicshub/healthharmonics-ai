@@ -72,7 +72,7 @@ export default async function handler(req, res) {
     const { voice_enabled: voiceEnabled = false, reply_language: replyLanguage } = preferences.data || {};
     const hasMedia = Number(payload.NumMedia) > 0;
     if (!hasMedia && /^HELP$/i.test(text)) {
-      return respond(res, 'Send LANGUAGE for language options, BODY for symptom location, VOICE for audio options, or SOS for emergency information.');
+      return respond(res, 'Send LANGUAGE for language options, BODY for symptom location, VOICE for spoken reply options, or SOS for emergency information.');
     }
     if (!hasMedia && /^LANGUAGE(?:\s+.*)?$/i.test(text)) {
       const requested = text.slice(8).trim().toLowerCase();
@@ -86,15 +86,14 @@ export default async function handler(req, res) {
       return respond(res, 'Tell me where you feel it, including left or right and front or back if you can. You can also open the 3D body picker on the web: ' + origin + '/?body=1');
     }
     if (!hasMedia && /^VOICE(?: (?:ON|OFF))?$/i.test(text)) {
-      if (/^VOICE$/i.test(text)) return respond(res, 'Voice notes are optional. If enabled, audio is sent to Spitch to transcribe or generate replies. Your transcript and reply may appear in your web chat history. Send VOICE ON to agree or VOICE OFF to turn audio off.');
+      if (/^VOICE$/i.test(text)) return respond(res, 'Send a voice note any time. It goes to Spitch to be turned into text, and the transcript may appear in your web chat history. To also get spoken replies, send VOICE ON. VOICE OFF stops spoken replies.');
       const enabled = /ON$/i.test(text);
-      if (enabled && !process.env.SPITCH_API_KEY) return respond(res, 'WhatsApp voice is not available yet. You can keep chatting by text.');
+      if (enabled && !process.env.SPITCH_API_KEY) return respond(res, 'Spoken replies are not available yet. You can still send voice notes or type.');
       const update = await db.from('hh_whatsapp').update({ voice_enabled: enabled }).eq('phone', phone).eq('user_id', account.user_id);
-      return respond(res, update.error ? 'Voice settings are temporarily unavailable.' : enabled ? 'Voice is on for configured languages. Send a short voice note or type a message. Send VOICE OFF any time.' : 'Voice is off. Replies will be sent as text.');
+      return respond(res, update.error ? 'Voice settings are temporarily unavailable.' : enabled ? 'Spoken replies are on for configured languages. Send VOICE OFF any time.' : 'Spoken replies are off. You can still send voice notes.');
     }
     const isAudio = hasMedia && mediaType(payload).startsWith('audio/');
     if (hasMedia && Number(payload.NumMedia) !== 1) return respond(res, 'Please send one file at a time.');
-    if (isAudio && !voiceEnabled) return respond(res, 'Send VOICE to learn how to enable voice notes, or send a text message.');
     if (hasMedia && text.length > 2500) return respond(res, 'Please keep the caption under 2,500 characters.');
     if (!hasMedia && (!text || text.length > 2500)) return respond(res, 'Please send a text message under 2,500 characters.');
     const quota = await db.rpc('hh_allow_chat', { p_user: account.user_id });
@@ -103,7 +102,8 @@ export default async function handler(req, res) {
     const profile = await db.from('hh_profiles').select('language').eq('user_id', account.user_id).maybeSingle();
     if (profile.error) throw profile.error;
     const language = replyLanguage || (Object.hasOwn(languages, profile.data?.language) ? profile.data.language : 'en');
-    const config = voiceEnabled ? voiceConfig(language) : null;
+    // Voice notes always work. VOICE ON only controls spoken replies.
+    const config = voiceConfig(language);
     const deadline = AbortSignal.timeout(11_000);
     let media = null;
     if (hasMedia && !isAudio) {
@@ -115,7 +115,7 @@ export default async function handler(req, res) {
       text = media.record;
     }
     if (isAudio) {
-      if (!config) return respond(res, 'Voice is unavailable for your current language. You can still type in that language or send LANGUAGE to switch.');
+      if (!config) return respond(res, 'Voice notes are not available yet. Please type your message.');
       try {
         text = await transcribeVoice(payload, config, deadline);
       } catch (error) {
@@ -139,7 +139,7 @@ export default async function handler(req, res) {
     });
     if (saved.error || !saved.data) return respond(res, visibleReply + '\n\nThis reply could not be saved to your web history.');
     let audioUrl;
-    if (config?.voice && urgency !== 'emergency') {
+    if (voiceEnabled && config?.voice && urgency !== 'emergency') {
       try {
         audioUrl = await spokenReply(db, answer, config, deadline);
       } catch {

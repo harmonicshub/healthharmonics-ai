@@ -1,5 +1,6 @@
 import { languages, replyTo } from './chat.js';
-import { readMedia, unsupportedMedia } from './whatsapp-media.js';
+import { mediaType, readMedia, unsupportedMedia } from './whatsapp-media.js';
+import { transcribeVoice, voiceConfig } from './whatsapp-voice.js';
 
 const LINK_ONLY = 'Sign in on the HealthHarmonics AI website and use Link WhatsApp in Profile and settings.';
 const MENU = 'Send LANGUAGE to change language, BODY to show where it hurts on a 3D body, DELETE to erase your guest chat, or SOS for emergency information.';
@@ -7,12 +8,12 @@ const MENU = 'Send LANGUAGE to change language, BODY to show where it hurts on a
 function welcome(origin) {
   return 'For an emergency in Nigeria, call 112 now. Do not wait for a chat reply.\n\n'
     + 'I am MARVIE, an AI health guide from HealthHarmonics. I am not a doctor and I do not diagnose.\n\n'
-    + 'To chat without a web account, your number and recent messages are stored by us, and your messages are processed by our AI provider. '
+    + 'To chat without a web account, your number and recent messages are stored by us, and your messages are processed by our AI provider. Voice notes are sent to Spitch to be turned into text. '
     + 'Privacy: ' + origin + '/privacy\n\nReply YES to agree, then send your question.';
 }
 
 // Handles a WhatsApp number that is not linked to a web account.
-export async function guestReply({ db, phone, text, payload, origin, reply = replyTo, read = readMedia }) {
+export async function guestReply({ db, phone, text, payload, origin, reply = replyTo, read = readMedia, transcribe = transcribeVoice }) {
   const hasMedia = Number(payload?.NumMedia) > 0;
   const found = await db.from('hh_guests').select('consented_at,language,history,updated_at').eq('phone', phone).maybeSingle();
   // Guest tables not set up yet: keep the previous link-only behaviour.
@@ -54,19 +55,30 @@ export async function guestReply({ db, phone, text, payload, origin, reply = rep
   const history = fresh && Array.isArray(guest.history) ? guest.history.slice(-10) : [];
   const signal = AbortSignal.timeout(12_000);
   let media = null;
-  if (hasMedia) {
+  let transcript = null;
+  if (hasMedia && mediaType(payload).startsWith('audio/')) {
+    const config = voiceConfig(guest.language);
+    if (!config) return 'Voice notes are not available yet. Please type your message.';
+    try {
+      transcript = await transcribe(payload, config, signal);
+    } catch (error) {
+      console.error('[MARVIE WhatsApp voice]', { status: error?.status, code: error?.code, timedOut: error?.name === 'TimeoutError' });
+      return 'I could not transcribe that note. Try a short, clear recording or type your message. In an emergency in Nigeria, call 112.';
+    }
+  } else if (hasMedia) {
     try {
       media = await read(payload, text, signal);
     } catch {
       return unsupportedMedia + ' Large files may not go through.';
     }
   }
-  const question = media?.record ?? text;
-  const { reply: answer } = await reply([...history, { role: 'user', content: media?.content ?? text }], guest.language, { signal });
+  const question = transcript ?? media?.record ?? text;
+  const content = transcript ? 'Voice transcript (may contain errors): ' + transcript : media?.content ?? text;
+  const { reply: answer } = await reply([...history, { role: 'user', content }], guest.language, { signal });
   const saved = await db.from('hh_guests').update({
     history: [...history, { role: 'user', content: question }, { role: 'assistant', content: answer.slice(0, 4000) }].slice(-10)
   }).eq('phone', phone);
   // A failed history save must not withhold health guidance.
   if (saved.error) console.error('Guest history not saved', saved.error.code);
-  return answer;
+  return transcript ? answer + '\n\nI heard: ' + transcript + '\nIf I misheard a detail, please correct it.' : answer;
 }
