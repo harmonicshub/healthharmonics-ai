@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CareActions from './CareActions.jsx';
+import './home.css';
 
 const questions = [
   { question: 'What guidance will I get?', answer: 'MARVIE can explain general health information, ask a focused follow-up, and suggest what to do next or when to contact a healthcare professional. A healthcare professional assesses symptoms, diagnoses conditions, and provides treatment.' },
@@ -8,6 +9,22 @@ const questions = [
   { question: 'Can I change my chat language later?', answer: 'Yes. Open Profile and settings, choose your preferred language, and save. Your next chat reply uses that preference.' },
   { question: 'How do I remove a saved conversation?', answer: 'Open the conversation and choose Delete chat. To clear all saved conversations, use Privacy and security in Profile and settings.' }
 ];
+
+const highlights = [['5 languages', 'English, Pidgin, Igbo, Yoruba and Hausa'], ['Web and WhatsApp', 'Chat where it suits you'], ['Call 112', 'In an emergency, do not wait for a chat']];
+const features = [
+  ['💬', 'Talk in your language', 'Type, or record a voice note on the web.'],
+  ['🩹', 'First aid steps', 'Clear steps for burns, bleeding, fainting and more, and when to get help.'],
+  ['🧍🏾', '3D body picker', 'Tap where it hurts to describe it better.'],
+  ['📷', 'Photos and documents', 'Share a photo, PDF or text file for MARVIE to look at.'],
+  ['🗓️', 'Reminders and timeline', 'Keep notes and reminders to take to your care visit.'],
+  ['🚨', 'Emergency help', 'SOS points you to emergency care straight away.']
+];
+const steps = [
+  ['1', 'Say how you feel', 'Open the chat, or message MARVIE on WhatsApp.'],
+  ['2', 'Answer a question or two', 'MARVIE asks what it needs to understand.'],
+  ['3', 'Know your next step', 'Get guidance, first aid and when to see a professional.']
+];
+const whatsapp = 'https://wa.me/2349031840301';
 
 const slides = [
   { title: 'Ask in your language', detail: 'Choose English, Nigerian Pidgin, Igbo, Yoruba or Hausa. Ask a question or mark where it hurts on the 3D body picker to help describe what you’re feeling.', image: 'language', alt: 'A woman speaking into her phone at home' },
@@ -41,26 +58,42 @@ function FeatureSlideshow() {
 }
 
 export default function MarvieHome() {
-  return <div className="marvie-home">
-    <header className="marvie-home-nav">
-      <Link to="/marvie" className="brand"><img src="/healthharmonics-header-logo.webp" alt="HealthHarmonics AI home" /></Link>
-      <nav aria-label="Homepage navigation"><a href="#features">Features</a><a href="#about">About</a><a href="#care">Find care</a><Link className="home-action" to="/?mode=login">Open chat</Link></nav>
+  return <div className="marvie-home mh">
+    <header className="mh-header">
+      <nav aria-label="Homepage navigation" className="mh-nav">
+        <Link to="/marvie" className="mh-logo">Health<span>Harmonics</span></Link>
+        <div className="mh-links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#about">About</a><a href="#care">Find care</a></div>
+        <div className="mh-account"><Link to="/?mode=login">Log in</Link><Link className="mh-button" to="/?mode=signup">Sign up</Link></div>
+      </nav>
     </header>
     <main>
-      <div className="marvie-hero-band">
-      <section className="marvie-hero">
+      <section className="mh-wrap mh-hero">
         <div>
-          <h1>Your health. Your language. Your next step.</h1>
-          <p>Ask a health question in English, Nigerian Pidgin, Igbo, Yoruba or Hausa and get help deciding what to do next. Start on the web or link WhatsApp from Settings when available.</p>
-          <div className="home-actions"><Link className="home-action" to="/?mode=login">Open MARVIE</Link><Link className="home-link" to="/?mode=signup">Create an account</Link></div>
+          <p className="mh-badge">MARVIE · your AI health guide</p>
+          <h1>Your health. Your language. <span>Your next step.</span></h1>
+          <p>Ask a health question and get help deciding what to do next. MARVIE is not a doctor and does not diagnose.</p>
+          <div className="mh-actions"><Link className="mh-button" to="/?mode=login">Start chatting</Link><a className="mh-outline" href={whatsapp} target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a></div>
         </div>
-        <div className="marvie-example" aria-label="Example health guidance conversation">
-          <div className="example-header"><img src="/icon-192.png" alt="" /> <strong>MARVIE</strong></div>
-          <p className="example-question">What should I tell the nurse about a symptom that keeps coming back?</p>
-          <p>Write down when it started, how often it happens, and whether it’s getting worse or affecting your daily activities. Bring those notes to your visit so the nurse can see the pattern and ask more focused questions.</p>
+        <div className="mh-phone" aria-label="Example conversation">
+          <p className="mh-phone-title">MARVIE <span>· AI</span></p>
+          <p className="me">Hot water pour my hand.</p>
+          <p>Sorry about that. Put the hand under cool running water now, for 20 minutes.</p>
+          <p className="me">Make I rub toothpaste?</p>
+          <p>No, no rub anything. If e big or e blister well well, go clinic.</p>
         </div>
       </section>
-      </div>
+
+      <section className="mh-wrap mh-highlights">{highlights.map(([big, small]) => <div key={big}><strong>{big}</strong><span>{small}</span></div>)}</section>
+
+      <section className="mh-wrap mh-block">
+        <h2 className="mh-centre">One MARVIE, <span>many ways to help.</span></h2>
+        <div className="mh-grid">{features.map(([icon, title, text]) => <article key={title}><span aria-hidden="true">{icon}</span><h3>{title}</h3><p>{text}</p></article>)}</div>
+      </section>
+
+      <section id="how" className="mh-wrap mh-block mh-how">
+        <div><h2>From worry to <span>next step.</span></h2><p>Start with a simple message. No long form to chat on WhatsApp.</p></div>
+        <ol>{steps.map(([number, title, text]) => <li key={number}><b>{number}</b><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
+      </section>
 
       <div className="marvie-about-band">
       <section id="about" className="marvie-section marvie-about">
@@ -78,6 +111,11 @@ export default function MarvieHome() {
       </section>
 
       </div>
+      <section className="mh-wrap mh-cta">
+        <h2>How body today?</h2>
+        <p>Ask your question in the language you are comfortable with.</p>
+        <Link className="mh-button" to="/?mode=login">Start chatting</Link>
+      </section>
     </main>
     <footer>
       <div className="marvie-section marvie-footer-resources">

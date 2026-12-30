@@ -505,30 +505,35 @@ function Workspace({ session, onLogout }) {
     </div>;
   }
 
-  return <div className={settings ? "app-shell settings-open" : "app-shell"}>
-    <header className="app-header">
-      <button className="mobile-menu-trigger" type="button" aria-label="Open chat menu" aria-haspopup="dialog"
-        onClick={() => mobileMenu.current.showModal()}>
-        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-      </button>
-      <Brand compact /><nav>
-      <button className="profile-button" type="button" title={settings ? 'Back to chat' : 'Profile and settings'}
-        aria-label={settings ? 'Back to chat' : 'Profile and settings'} disabled={busy || !ready}
-        onClick={() => { setSettings(!settings); setPicker(false); }}>
-        <Avatar name={avatarName} image={picture} choice={avatarChoice} />
-      </button>
-    </nav></header>
+  function accountMenu() {
+    function choose(event, action) {
+      event.currentTarget.closest('details').open = false;
+      mobileMenu.current?.close();
+      action();
+    }
+    return <details className="account-menu">
+      <summary aria-label="Account menu"><Avatar name={avatarName} image={picture} choice={avatarChoice} /><span className="account-name">{avatarName}</span></summary>
+      <div>
+        <p className="muted">{session.user.email}</p>
+        <button type="button" disabled={busy || !ready} onClick={event => choose(event, () => { setSettings(true); setPicker(false); })}>Profile and settings</button>
+        <button type="button" disabled={busy} onClick={event => choose(event, onLogout)}>Log out</button>
+      </div>
+    </details>;
+  }
+  const title = settings ? 'Profile and settings' : chats.find(chat => chat.id === id)?.title || 'MARVIE';
+
+  return <div className="app-shell chat-shell">
     <dialog ref={mobileMenu} className="mobile-chat-menu" aria-label="Chat menu"
       onClick={event => { if (event.target === event.currentTarget) mobileMenu.current.close(); }}>
       <div className="mobile-menu-content">
-        <button className="mobile-menu-close" type="button" autoFocus onClick={() => mobileMenu.current.close()}>Close menu</button>
+        <div className="rail-head"><Brand compact /><button className="mobile-menu-close" type="button" autoFocus onClick={() => mobileMenu.current.close()}>Close menu</button></div>
         {chatNavigation()}
         <div className="sidebar-actions">
           <button className="sidebar-sos" type="button" aria-haspopup="dialog" onClick={() => {
             mobileMenu.current.close();
             sosDialog.current.showModal();
           }}>SOS</button>
-          <button className="mobile-menu-logout" type="button" disabled={busy} onClick={onLogout}>Log out</button>
+          {accountMenu()}
         </div>
       </div>
     </dialog>
@@ -543,18 +548,31 @@ function Workspace({ session, onLogout }) {
     </dialog>
     <div className={collapsed ? 'workspace sidebar-collapsed' : 'workspace'}>
       <aside className="history" aria-label="Chat sidebar">
-        <button className="sidebar-toggle" type="button" aria-controls="sidebar-content" aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          onClick={() => setCollapsed(!collapsed)}><span aria-hidden="true">{collapsed ? '»' : '«'}</span></button>
+        <div className="rail-head">
+          {!collapsed && <Brand compact />}
+          <button className="sidebar-toggle" type="button" aria-controls="sidebar-content" aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => setCollapsed(!collapsed)}><span aria-hidden="true">{collapsed ? '»' : '«'}</span></button>
+        </div>
+        {collapsed && <button className="rail-new" type="button" aria-label="New chat" title="New chat" disabled={busy || !ready} onClick={() => openChat(null)}>✎</button>}
         {chatNavigation('sidebar-content', collapsed)}
         <div className="sidebar-actions">
           <button className="sidebar-sos" type="button" title="Emergency help" aria-haspopup="dialog"
             onClick={() => sosDialog.current.showModal()}>SOS</button>
-          <button className="sidebar-logout" type="button" aria-label="Log out" title="Log out" disabled={busy} onClick={onLogout}>
-            {collapsed ? <span aria-hidden="true">↪</span> : 'Log out'}
-          </button>
+          {accountMenu()}
         </div>
       </aside>
+      <div className="pane">
+        <header className="pane-head">
+          <button className="mobile-menu-trigger" type="button" aria-label="Open chat menu" aria-haspopup="dialog"
+            onClick={() => mobileMenu.current.showModal()}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          </button>
+          <p title={title}>{title}</p>
+          {settings ? <button type="button" onClick={() => setSettings(false)}>Back to chat</button>
+            : id && <button type="button" disabled={busy} onClick={() => removeChat()}>Delete chat</button>}
+          <button className="head-sos" type="button" aria-haspopup="dialog" onClick={() => sosDialog.current.showModal()}>SOS</button>
+        </header>
       {settings ? <Settings profile={profile} session={session} onSave={saveProfile} onClearHistory={clearHistory}
         onFollowUp={note => {
           openChat(null);
@@ -563,11 +581,15 @@ function Workspace({ session, onLogout }) {
         avatarName={avatarName} picture={picture} avatarChoice={avatarChoice} onSaveAvatar={saveAvatar}
         accountDetails={accountDetails} onSaveAccountDetails={saveAccountDetails} /> : <main className={picker ? 'chat-layout picker-open' : 'chat-layout'}>
         <section className="chat">
-          <div className="section-header"><h1>{greeting(profile.display_name)}</h1>
-            {id && <button disabled={busy} onClick={() => removeChat()}>Delete chat</button>}</div>
           {isPreview && <p className="muted">Local preview. Replies are simulated and conversations are kept only while this page is open.</p>}
           <div className="messages" role="log" aria-live="polite">
-            {!messages.length && <ChatMessage role="assistant" content="I’M MARVIE" />}
+            {!messages.length && <div className="chat-empty">
+              <img src="/icon-192.png" alt="" />
+              <h1>{greeting(profile.display_name)}</h1>
+              <p>I’m MARVIE. How body today?</p>
+              <div>{['I get headache since yesterday', 'First aid for a burn', 'Help me prepare for a clinic visit'].map(starter =>
+                <button type="button" key={starter} disabled={busy || !ready} onClick={() => setDraft(starter)}>{starter}</button>)}</div>
+            </div>}
             {messages.map((message, i) => <div key={i}>
               <ChatMessage {...message} name={avatarName} picture={picture} choice={avatarChoice} />
               {message.voice && <button className="transcript-edit" type="button" disabled={busy || recordingActive}
@@ -630,6 +652,7 @@ function Workspace({ session, onLogout }) {
         </section>
         {picker && <Suspense fallback={<p>Loading body model…</p>}><BodyPicker modelType={modelType || bodyDefault} onModelChange={setModelType} onClose={() => setPicker(false)} onAdd={value => { setSymptom(value); setPicker(false); }} /></Suspense>}
       </main>}
+      </div>
     </div>
   </div>;
 }
