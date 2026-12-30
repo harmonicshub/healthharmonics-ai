@@ -88,7 +88,7 @@ export default async function handler(req, res) {
     if (!hasMedia && /^VOICE(?: (?:ON|OFF))?$/i.test(text)) {
       if (/^VOICE$/i.test(text)) return respond(res, 'Voice notes are optional. If enabled, audio is sent to Spitch to transcribe or generate replies. Your transcript and reply may appear in your web chat history. Send VOICE ON to agree or VOICE OFF to turn audio off.');
       const enabled = /ON$/i.test(text);
-      if (enabled && (!process.env.SPITCH_API_KEY || !process.env.CRON_SECRET)) return respond(res, 'WhatsApp voice is not available yet. You can keep chatting by text.');
+      if (enabled && !process.env.SPITCH_API_KEY) return respond(res, 'WhatsApp voice is not available yet. You can keep chatting by text.');
       const update = await db.from('hh_whatsapp').update({ voice_enabled: enabled }).eq('phone', phone).eq('user_id', account.user_id);
       return respond(res, update.error ? 'Voice settings are temporarily unavailable.' : enabled ? 'Voice is on for configured languages. Send a short voice note or type a message. Send VOICE OFF any time.' : 'Voice is off. Replies will be sent as text.');
     }
@@ -118,7 +118,8 @@ export default async function handler(req, res) {
       if (!config) return respond(res, 'Voice is unavailable for your current language. You can still type in that language or send LANGUAGE to switch.');
       try {
         text = await transcribeVoice(payload, config, deadline);
-      } catch {
+      } catch (error) {
+        console.error('[MARVIE WhatsApp voice]', { status: error?.status, code: error?.code, timedOut: error?.name === 'TimeoutError' });
         return respond(res, 'I could not transcribe that note. Try a short, clear recording or type your message. In an emergency in Nigeria, call 112.');
       }
     }
@@ -138,7 +139,7 @@ export default async function handler(req, res) {
     });
     if (saved.error || !saved.data) return respond(res, visibleReply + '\n\nThis reply could not be saved to your web history.');
     let audioUrl;
-    if (config && urgency !== 'emergency') {
+    if (config?.voice && urgency !== 'emergency') {
       try {
         audioUrl = await spokenReply(db, answer, config, deadline);
       } catch {

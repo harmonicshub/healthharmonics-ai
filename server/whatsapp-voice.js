@@ -2,9 +2,11 @@ const maxAudioBytes = 4 * 1024 * 1024;
 const bucket = 'marvie-whatsapp-voice';
 
 export function voiceConfig(language) {
-  const code = process.env['SPITCH_LANGUAGE_' + language.toUpperCase()] || (language === 'pcm' ? '' : language);
-  const voice = process.env['SPITCH_VOICE_' + language.toUpperCase()];
-  return process.env.SPITCH_API_KEY && process.env.CRON_SECRET && code && voice ? { code, voice } : null;
+  // Spitch has no Pidgin code of its own, so Pidgin speech is read as English unless one is configured.
+  const code = process.env['SPITCH_LANGUAGE_' + language.toUpperCase()] || (language === 'pcm' ? 'en' : language);
+  // Listening needs only the key. Spoken replies also need a voice and the audio cleanup secret.
+  const voice = process.env.CRON_SECRET ? process.env['SPITCH_VOICE_' + language.toUpperCase()] || null : null;
+  return process.env.SPITCH_API_KEY ? { code, voice } : null;
 }
 
 async function readAudio(response) {

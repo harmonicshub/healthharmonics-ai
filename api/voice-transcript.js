@@ -10,10 +10,10 @@ export default async function handler(req, res) {
     const user = await authenticatedUser(req);
     if (!user) return json(res, 401, { error: 'Sign in to transcribe a note.' });
     const { uploadId, type, language } = req.body || {};
-    if (!uploadId || !['audio/webm', 'audio/ogg', 'audio/mp4'].includes(type) || !Object.hasOwn(languages, language)) {
+    if (!uploadId || !['audio/wav', 'audio/webm', 'audio/ogg', 'audio/mp4'].includes(type) || !Object.hasOwn(languages, language)) {
       return json(res, 400, { error: 'Choose a supported audio recording.' });
     }
-    const code = process.env['SPITCH_LANGUAGE_' + language.toUpperCase()] || (language === 'pcm' ? '' : language);
+    const code = process.env['SPITCH_LANGUAGE_' + language.toUpperCase()] || (language === 'pcm' ? 'en' : language);
     if (!process.env.SPITCH_API_KEY?.trim()) return json(res, 503, { error: 'Transcription is missing its Spitch API key on this deployment.' });
     if (!code) return json(res, 503, { error: 'Transcription is unavailable for this language. Try a configured language in Settings.' });
     stage = 'quota';

@@ -13,7 +13,7 @@ import './App.css';
 import MarvieHome from './MarvieHome.jsx';
 import { useLocation } from 'react-router-dom';
 import ChatList from './ChatList.jsx';
-import { prepareMedia } from './media.js';
+import { prepareMedia, toWav } from './media.js';
 
 const BodyPicker = lazy(() => import('./BodyPicker.jsx'));
 const defaults = { display_name: '', language: 'en', notifications: {} };
@@ -386,7 +386,13 @@ function Workspace({ session, onLogout }) {
     }
   }
 
-  async function transcriptFor(sound, type = sound.type, onProgress = () => {}) {
+  async function transcriptFor(recording, recordingType = recording.type, onProgress = () => {}) {
+    // Fall back to the original file if this browser cannot decode it.
+    const sound = await toWav(recording).catch(error => {
+      if (error.message.includes('five minutes')) throw error;
+      return recording;
+    });
+    const type = sound === recording ? recordingType : 'audio/wav';
     return withChatUpload(sound, type, async uploadId => {
       onProgress('Transcribing recording…');
       const response = await api('voice-transcript', { uploadId, type, language: profile.language }, session);
