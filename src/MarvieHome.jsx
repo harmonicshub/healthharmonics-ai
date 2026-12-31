@@ -12,7 +12,7 @@ const questions = [
 
 const highlights = [['5 languages', 'English, Pidgin, Igbo, Yoruba and Hausa'], ['Web and WhatsApp', 'Chat where it suits you'], ['Call 112', 'In an emergency, do not wait for a chat']];
 const features = [
-  ['💬', 'Talk in your language', 'Type, or record a voice note on the web.'],
+  ['💬', 'Talk in your language', 'Type, or send a voice note on the web or WhatsApp.'],
   ['🩹', 'First aid steps', 'Clear steps for burns, bleeding, fainting and more, and when to get help.'],
   ['🧍🏾', '3D body picker', 'Tap where it hurts to describe it better.'],
   ['📷', 'Photos and documents', 'Share a photo, PDF or text file for MARVIE to look at.'],

@@ -11,7 +11,7 @@ import NoteRecorder, { ComposerIcon } from './NoteRecorder.jsx';
 import { avatarChoices, isProfilePhoto, prepareProfilePhoto } from './profile-avatar.js';
 import './App.css';
 import MarvieHome from './MarvieHome.jsx';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import ChatList from './ChatList.jsx';
 import { prepareMedia, toWav } from './media.js';
 
@@ -97,8 +97,16 @@ function SignIn({ onPreview }) {
   const [language, setLanguage] = useState('en');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(() => new URLSearchParams(location.search).has('reset')
+    ? 'That reset link has expired or was already used. Enter your email and choose Forgot password to get a new one.' : '');
   const [busy, setBusy] = useState(false);
+  async function forgotPassword() {
+    if (!email.trim()) { setNotice('Enter your email address above, then choose Forgot password.'); return; }
+    setNotice(''); setBusy(true);
+    const { error } = await auth.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + '/?reset=1' });
+    setNotice(error ? error.message : 'If an account exists for that email, a password reset link is on its way.');
+    setBusy(false);
+  }
   async function signIn(event) {
     event.preventDefault();
     setNotice(''); setBusy(true);
@@ -145,6 +153,7 @@ function SignIn({ onPreview }) {
             {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
           </select></label>}
           <button className="primary" disabled={!auth || busy}>{mode === 'signup' ? 'Create account' : 'Log in'}</button>
+          {mode === 'login' && <button type="button" disabled={!auth || busy} onClick={forgotPassword}>Forgot password?</button>}
         </form>
         <button type="button" disabled={!auth || busy} onClick={google} className="google-button"><img src="/google-g.png" alt="" width="20" height="20" />Continue with Google</button>
         {preview && <button type="button" onClick={onPreview}>Open local UI preview</button>}
@@ -696,19 +705,46 @@ function InstallBanner() {
   </aside>;
 }
 
+function ResetPassword({ onDone }) {
+  const [password, setPassword] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function save(event) {
+    event.preventDefault();
+    setNotice(''); setBusy(true);
+    const { error } = await auth.auth.updateUser({ password });
+    setBusy(false);
+    if (error) setNotice(error.message);
+    else onDone();
+  }
+  return <main className="auth-layout"><div className="auth-form-side">
+    <section className="auth-panel"><Brand /><h1>Choose a new password</h1>
+      <form onSubmit={save}>
+        <label>New password<input type="password" autoComplete="new-password" minLength={8} required value={password} onChange={event => setPassword(event.target.value)} /></label>
+        <button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
+      </form>
+      <p role="status">{notice}</p>
+      <button type="button" disabled={busy} onClick={onDone}>Cancel</button>
+    </section>
+  </div></main>;
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(Boolean(auth));
   const [splash, setSplash] = useState(() => !sessionStorage.getItem('hh_intro'));
   // Visitors see the homepage; sign-in appears only when they ask for it.
   const query = new URLSearchParams(useLocation().search);
-  const wantsSignIn = query.has('mode') || query.has('pilot') || query.has('body');
+  const wantsSignIn = query.has('mode') || query.has('pilot') || query.has('body') || query.has('reset');
+  const navigate = useNavigate();
+  const [recovering, setRecovering] = useState(false);
   useEffect(() => {
     const intro = setTimeout(() => { sessionStorage.setItem('hh_intro', '1'); setSplash(false); },
       matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2250);
     let subscription;
     if (auth) {
-      subscription = auth.auth.onAuthStateChange((_event, next) => {
+      subscription = auth.auth.onAuthStateChange((event, next) => {
+        if (event === 'PASSWORD_RECOVERY') setRecovering(true);
         setSession(next); setLoading(false);
       }).data.subscription;
     }
@@ -721,6 +757,9 @@ export default function App() {
     else await auth.auth.signOut();
   }
   if (splash || loading) return <main className="splash" aria-label="Loading HealthHarmonics AI"><img src={logo} alt="HealthHarmonics AI" /></main>;
+  if (session && session !== previewSession && (recovering || query.has('reset'))) {
+    return <ResetPassword onDone={() => { setRecovering(false); navigate('/', { replace: true }); }} />;
+  }
   return <>
     <InstallBanner />
     {session

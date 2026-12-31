@@ -35,7 +35,7 @@ export default function Terms() {
             Terms of Service
           </h1>
           <p style={{ color: "#a7f3d0", fontSize: 13 }}>
-            Last updated: December 20, 2026
+            Last updated: December 31, 2026
           </p>
         </div>
       </div>
@@ -114,21 +114,14 @@ export default function Terms() {
 
         <div className="legal-section">
           <h2>7. Third-Party Services</h2>
-          <p>HealthHarmonics AI uses third-party services to operate, including:</p>
-          <ul>
-            <li><strong>Anthropic (Claude AI):</strong> Powers the AI responses. Subject to Anthropic's usage policies.</li>
-            <li><strong>Spitch:</strong> Processes audio when you request a web transcript or send a WhatsApp voice note, and generates spoken WhatsApp replies if you turn them on.</li>
-            <li><strong>Google Maps:</strong> Provides external facility search. Check availability directly with the facility.</li>
-            <li><strong>Twilio:</strong> Powers the WhatsApp messaging channel. Subject to Twilio's terms of service.</li>
-            <li><strong>Meta/WhatsApp:</strong> The WhatsApp platform. Subject to WhatsApp's terms of service.</li>
-          </ul>
+          <p>HealthHarmonics AI relies on outside service providers for AI replies, speech processing, messaging, hosting and map search. WhatsApp use is also subject to WhatsApp's terms of service.</p>
           <p>We are not responsible for the terms, privacy practices, or content of these third-party services.</p>
         </div>
 
         <div className="legal-section">
           <h2>8. Intellectual Property</h2>
-          <p>HealthHarmonics AI, its name, logo, design, and original content are the intellectual property of Harmonics Hub and Technologies, founded by Bassey Harmony Uchenna, Aba, Abia State, Nigeria. All rights reserved.</p>
-          <p>The underlying AI technology is provided by Anthropic. Medical knowledge content is derived from publicly available verified health sources and does not claim ownership over source materials.</p>
+          <p>HealthHarmonics AI, its name, logo, design, and original content are the intellectual property of Harmonics Hub and Technologies, founded by Bassey Harmony Uchenna, Lagos, Nigeria. All rights reserved.</p>
+          <p>The underlying AI technology is provided by a third party. Medical knowledge content is derived from publicly available verified health sources and does not claim ownership over source materials.</p>
         </div>
 
         <div className="legal-section">
@@ -156,7 +149,7 @@ export default function Terms() {
           <h2>12. Contact</h2>
           <p>If you have questions about these Terms, contact us at:</p>
           <p><strong>Harmonics Hub and Technologies</strong><br />
-          Aba, Abia State, Nigeria<br />
+          Lagos, Nigeria<br />
           WhatsApp: via the HealthHarmonics AI channel</p>
         </div>
 
