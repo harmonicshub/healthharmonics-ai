@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   try {
     const { messages, language, attachment, voiceNote } = req.body || {};
     if (!Object.hasOwn(languages, language) || !Array.isArray(messages) ||
-        !messages.length || messages.length > 12 || messages.at(-1)?.role !== 'user' ||
+        !messages.length || messages.length > 22 || messages.at(-1)?.role !== 'user' ||
         !messages.every((message, index) => message && ['user', 'assistant'].includes(message.role) &&
             typeof message.content === 'string' && message.content.trim() && (message.content.length <= 4000 || (voiceNote === true && index === messages.length - 1)))) {
       return json(res, 400, { error: 'Invalid chat input.' });

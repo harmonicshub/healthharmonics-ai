@@ -19,6 +19,20 @@ export function parts(text, limit = 1500) {
   return [...out, rest];
 }
 
+// Shows "typing…" in WhatsApp while the reply is prepared. Never blocks or fails the reply.
+function showTyping(sid) {
+  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN } = process.env;
+  if (!TWILIO_ACCOUNT_SID) return;
+  fetch('https://messaging.twilio.com/v3/Indicators/Typing.json', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Basic ' + Buffer.from(TWILIO_ACCOUNT_SID + ':' + TWILIO_AUTH_TOKEN).toString('base64') },
+    body: JSON.stringify({ channel: 'WHATSAPP', messageId: sid }),
+    signal: AbortSignal.timeout(2000)
+  }).then(response => {
+    if (!response.ok) console.warn('[MARVIE WhatsApp typing]', { status: response.status });
+  }).catch(() => {});
+}
+
 function respond(res, message, audioUrl) {
   const twiml = new twilio.twiml.MessagingResponse();
   if (message) for (const part of parts(message)) twiml.message(part);
@@ -60,6 +74,7 @@ export default async function handler(req, res) {
       if (error) throw error;
       return respond(res, 'WhatsApp is disconnected. You can link it again from your web profile.');
     }
+    showTyping(sid);
     const linked = await db.from('hh_whatsapp').select('user_id,chat_id').eq('phone', phone).maybeSingle();
     if (linked.error) throw linked.error;
     if (!linked.data) {
@@ -129,7 +144,7 @@ export default async function handler(req, res) {
       if (current.error) throw current.error;
       history = (current.data?.messages || []).filter(item => item &&
         ['user', 'assistant'].includes(item.role) && typeof item.content === 'string')
-        .slice(-10).map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
+        .slice(-30).map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
     }
     const question = isAudio ? 'Voice transcript (may contain errors): ' + text : media?.content ?? text;
     const { reply: answer, urgency } = await replyTo([...history, { role: 'user', content: question }], language, { signal: deadline });

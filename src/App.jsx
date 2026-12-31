@@ -412,7 +412,7 @@ function Workspace({ session, onLogout }) {
     try {
       const request = attachmentId => api('chat', {
         language,
-        messages: next.slice(-11).map(({ role, content }, index, recent) => ({
+        messages: next.slice(-21).map(({ role, content }, index, recent) => ({
           role,
           content: index === recent.length - 1 ? content : content.slice(-4000)
         })),
@@ -584,7 +584,7 @@ function Workspace({ session, onLogout }) {
               {message.voice && <button className="transcript-edit" type="button" disabled={busy || recordingActive}
                 onClick={() => setDraft(previous => previous ? previous + '\n' + message.content.replace(/^Voice note transcript \(may contain errors\): /, '') : 'Correction to my voice note: ' + message.content.replace(/^Voice note transcript \(may contain errors\): /, ''))}>Correct transcript</button>}
             </div>)}
-            {busy && <p className="muted">MARVIE is replying…</p>}
+            {busy && <div><p className="typing" role="status">MARVIE is typing<span aria-hidden="true"><i /><i /><i /></span></p></div>}
             <div ref={tail} />
           </div>
           <p role="status">{notice}</p>

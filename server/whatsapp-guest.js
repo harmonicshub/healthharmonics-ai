@@ -52,7 +52,7 @@ export async function guestReply({ db, phone, text, payload, origin, reply = rep
   if (!quota.data) return 'You have reached today’s chat limit. For an emergency in Nigeria, call 112.';
 
   const fresh = Date.now() - Date.parse(guest.updated_at) < 24 * 60 * 60 * 1000;
-  const history = fresh && Array.isArray(guest.history) ? guest.history.slice(-10) : [];
+  const history = fresh && Array.isArray(guest.history) ? guest.history.slice(-20) : [];
   const signal = AbortSignal.timeout(12_000);
   let media = null;
   let transcript = null;
@@ -76,7 +76,7 @@ export async function guestReply({ db, phone, text, payload, origin, reply = rep
   const content = transcript ? 'Voice transcript (may contain errors): ' + transcript : media?.content ?? text;
   const { reply: answer } = await reply([...history, { role: 'user', content }], guest.language, { signal });
   const saved = await db.from('hh_guests').update({
-    history: [...history, { role: 'user', content: question }, { role: 'assistant', content: answer.slice(0, 4000) }].slice(-10)
+    history: [...history, { role: 'user', content: question }, { role: 'assistant', content: answer.slice(0, 4000) }].slice(-20)
   }).eq('phone', phone);
   // A failed history save must not withhold health guidance.
   if (saved.error) console.error('Guest history not saved', saved.error.code);

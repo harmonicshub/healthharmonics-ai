@@ -57,7 +57,7 @@ export default function Terms() {
           <h2>2. Description of Service</h2>
           <p>HealthHarmonics AI is an artificial intelligence-powered health information and guidance platform designed to help communities across Nigeria and West Africa access general health information. The Service provides:</p>
           <ul>
-            <li>General health information and educational content</li>
+            <li>General health information and educational content, including common possible causes of a symptom. These are possibilities, not a diagnosis</li>
             <li>Guidance on which details about a symptom to share with a qualified healthcare professional</li>
             <li>Suggestions to seek professional or emergency care when reported symptoms may warrant it</li>
             <li>Health guidance in multiple languages including English, Nigerian Pidgin, Igbo, Hausa, and Yoruba</li>
