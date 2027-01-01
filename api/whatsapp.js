@@ -3,6 +3,7 @@ import { database } from '../server/accounts.js';
 import { guestReply } from '../server/whatsapp-guest.js';
 import { mediaType, readMedia, unsupportedMedia } from '../server/whatsapp-media.js';
 import { languages, replyTo } from '../server/chat.js';
+import { greet } from '../server/season.js';
 import { spokenReply, transcribeVoice, voiceConfig } from '../server/whatsapp-voice.js';
 import { hashCode } from './whatsapp-link.js';
 
@@ -139,15 +140,18 @@ export default async function handler(req, res) {
       }
     }
     let history = [];
+    let earlier = [];
     if (account.chat_id) {
       const current = await db.from('hh_chats').select('messages').eq('id', account.chat_id).eq('user_id', account.user_id).maybeSingle();
       if (current.error) throw current.error;
+      earlier = current.data?.messages || [];
       history = (current.data?.messages || []).filter(item => item &&
         ['user', 'assistant'].includes(item.role) && typeof item.content === 'string')
         .slice(-30).map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
     }
     const question = isAudio ? 'Voice transcript (may contain errors): ' + text : media?.content ?? text;
-    const { reply: answer, urgency } = await replyTo([...history, { role: 'user', content: question }], language, { signal: deadline });
+    const { reply: raw, urgency } = await replyTo([...history, { role: 'user', content: question }], language, { signal: deadline });
+    const answer = greet(raw, { urgency, language, earlier });
     const visibleReply = isAudio ? answer + '\n\nI heard: ' + text + '\nIf I misheard a detail, please correct it.' : answer;
     const saved = await db.rpc('hh_save_whatsapp_exchange', {
       p_phone: phone, p_user: account.user_id, p_question: text, p_answer: answer

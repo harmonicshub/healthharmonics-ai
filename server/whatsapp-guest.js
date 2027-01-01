@@ -1,4 +1,5 @@
 import { languages, replyTo } from './chat.js';
+import { greet, inSeason, newYearStart } from './season.js';
 import { mediaType, readMedia, unsupportedMedia } from './whatsapp-media.js';
 import { transcribeVoice, voiceConfig } from './whatsapp-voice.js';
 
@@ -7,6 +8,7 @@ const MENU = 'Send LANGUAGE to change language, BODY to show where it hurts on a
 
 function welcome(origin) {
   return 'For an emergency in Nigeria, call 112 now. Do not wait for a chat reply.\n\n'
+    + (inSeason() ? 'Happy New Year! 🎉\n\n' : '')
     + 'I am MARVIE, an AI health guide from HealthHarmonics. I am not a doctor and I do not diagnose.\n\n'
     + 'To chat without a web account, your number and recent messages are stored by us, and your messages are processed by our AI provider. Voice notes are sent to Spitch to be turned into text. '
     + 'Privacy: ' + origin + '/privacy\n\nReply YES to agree, then send your question.';
@@ -74,7 +76,9 @@ export async function guestReply({ db, phone, text, payload, origin, reply = rep
   }
   const question = transcript ?? media?.record ?? text;
   const content = transcript ? 'Voice transcript (may contain errors): ' + transcript : media?.content ?? text;
-  const { reply: answer } = await reply([...history, { role: 'user', content }], guest.language, { signal });
+  const { reply: raw, urgency } = await reply([...history, { role: 'user', content }], guest.language, { signal });
+  // Guests who agreed during the season were already greeted in the welcome message.
+  const answer = Date.parse(guest.consented_at) >= newYearStart ? raw : greet(raw, { urgency, language: guest.language, earlier: history });
   const saved = await db.from('hh_guests').update({
     history: [...history, { role: 'user', content: question }, { role: 'assistant', content: answer.slice(0, 4000) }].slice(-20)
   }).eq('phone', phone);

@@ -1,6 +1,7 @@
 import { loadChatUpload } from '../server/chat-uploads.js';
 import { authenticatedUser, database, json } from '../server/accounts.js';
 import { languages, replyTo } from '../server/chat.js';
+import { greet } from '../server/season.js';
 
 const unavailable = 'Chat is temporarily unavailable. If this is an emergency in Nigeria, call 112.';
 
@@ -54,7 +55,9 @@ export default async function handler(req, res) {
       }
     }
     const result = await replyTo(conversation, language);
-    return json(res, 200, result);
+    // On the web, only the first reply of a new chat is greeted.
+    const firstReply = !conversation.some(item => item.role === 'assistant');
+    return json(res, 200, firstReply ? { ...result, reply: greet(result.reply, { urgency: result.urgency, language }) } : result);
   } catch (error) {
     const code = typeof error?.code === 'string' && /^(?:[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(error.code)
       ? error.code : undefined;
